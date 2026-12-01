@@ -5,6 +5,9 @@ import { useContext } from "react";
 import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
+import {
+  registrarNotificacaoTicket
+} from "../../services/notificacaoService.js";
 import Swal from 'sweetalert2';
 import { gerarPrioridadeTicket } from "../../services/IAServices.js";
 import { gerarDescricaoTicket } from "../../services/IAServices.js";
@@ -42,7 +45,10 @@ export default function CriarTicket() {
     item.nome?.toLowerCase().includes(cliente.toLowerCase())
   );
 
+
+
   async function buscarDepartamentos() {
+
     try {
       const response = await api.get("/Departamento");
       const dados = await response.data;
@@ -287,6 +293,80 @@ export default function CriarTicket() {
       }
 
       const response = await api.post("/Ticket", formData);
+
+      console.log("Ticket cadastrado:", response.data);
+
+      // Pega o ID do ticket criado
+      let idTicketCriado =
+        response.data?.idTicket ||
+        response.data?.IdTicket ||
+        response.data?.ticket?.idTicket ||
+        response.data?.data?.idTicket ||
+        (typeof response.data === "string" ? response.data : null);
+
+      // Caso o POST não retorne o ID, procura o ticket na API
+      if (!idTicketCriado) {
+
+        try {
+
+          const listaTickets = await api.get("/Ticket");
+
+          const tickets = Array.isArray(listaTickets.data)
+            ? listaTickets.data
+            : [];
+
+          const ticketEncontrado = tickets
+            .filter((ticket) =>
+              ticket.nome?.trim().toLowerCase() ===
+              titulo.trim().toLowerCase() &&
+              String(
+                ticket.idUsuario ||
+                ticket.idUsuarioNavigation?.idUsuario ||
+                ""
+              ) === String(usuario.jti)
+            )
+            .sort((a, b) =>
+              new Date(b.dataHora || 0).getTime() -
+              new Date(a.dataHora || 0).getTime()
+            )[0];
+
+          idTicketCriado =
+            ticketEncontrado?.idTicket ||
+            ticketEncontrado?.IdTicket;
+
+        } catch (erroBuscaTicket) {
+
+          console.error(
+            "Não foi possível localizar o ID do ticket:",
+            erroBuscaTicket
+          );
+
+        }
+      }
+
+      // Envia a notificação para o Swagger
+      if (idTicketCriado) {
+
+        await registrarNotificacaoTicket({
+
+          idTicket: idTicketCriado,
+
+          idUsuario: usuario.jti,
+
+          descricao: `O ticket "${titulo.trim()}" foi criado com sucesso.`
+
+        });
+
+      } else {
+
+        console.warn(
+          "Ticket criado, mas não foi possível obter seu ID."
+        );
+
+      }
+
+      alert("Ticket cadastrado com sucesso!");
+
 
       console.log("Ticket cadastrado:", response.data);
       alert("Ticket cadastrado com sucesso!");
