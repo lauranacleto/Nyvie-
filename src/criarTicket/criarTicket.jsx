@@ -5,7 +5,7 @@ import { useContext } from "react";
 import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
-
+import Swal from 'sweetalert2';
 import { gerarPrioridadeTicket } from "../../services/IAServices.js";
 import { gerarDescricaoTicket } from "../../services/IAServices.js";
 import Header from "../components/header/header.jsx";
@@ -74,7 +74,6 @@ export default function CriarTicket() {
       console.log("Erro ao buscar clientes:", error);
     }
   }
-
   async function buscarStatus() {
     try {
       const response = await api.get("/StatusTicket");
@@ -292,7 +291,7 @@ export default function CriarTicket() {
       console.log("Ticket cadastrado:", response.data);
       alert("Ticket cadastrado com sucesso!");
 
-      
+
 
       setTitulo("");
       setDepartamento("");
