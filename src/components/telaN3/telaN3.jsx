@@ -4,6 +4,7 @@ import Header from "../header/header";
 import { TelaN3Styles } from "./telan3Styles";
 import { UsuarioContext } from "../../context/UsuarioContext";
 
+
 import icone from "../../assets/group.svg";
 import iconTicket from "../../assets/ticket.svg";
 import iconTicketDS from "../../assets/check.svg";
@@ -26,6 +27,8 @@ import {
 
 import { useState, useEffect, useContext } from "react";
 import api from "../../../services/services";
+import { jwtDecode } from "jwt-decode";
+import { gerarResumo } from "../../../services/IAServices";
 
 export default function TelaN3() {
 
@@ -37,16 +40,31 @@ export default function TelaN3() {
     const [listaAtendente, setListaAtendente] = useState([]);
     const [ticketResolvido, setTicketResolvido] = useState([]);
     const [dadosTickets, setDadosTickets] = useState([]);
+    const [ticketsRecorrentes, setTicketsRecorrentes] = useState([]);
 
-    const { usuario } = useContext(UsuarioContext);
+    const { token } = useContext(UsuarioContext);
+
+    const usuarioNome = token ? jwtDecode(token) : null;
+
+    console.log("Dados do usuário:", usuarioNome);
 
     const getTickets = async () => {
         try {
             const response = await api.get("/Ticket");
-            const dados = await response.data
+            const dados = response.data;
+
             setDadosTickets(dados);
+
+            // Identifica os tickets recorrentes através da IA
+            const recorrentes = await gerarResumo(dados);
+
+            setTicketsRecorrentes(
+                Array.isArray(recorrentes) ? recorrentes : []
+            );
+
         } catch (error) {
-            console.error("Erro ao buscar tickets: ", error);
+            console.error("Erro ao buscar tickets ou identificar recorrentes:", error);
+            setTicketsRecorrentes([]);
         }
     };
 
@@ -60,74 +78,135 @@ export default function TelaN3() {
         }
     };
 
-    const getTicketsResolvidos = async () => {
-        try {
-            const response = await api.get("/Ticket", {
-                params: {
-                    "status": "Concluído"
-                }
-
-            });
-            const dados = await response.data
-            setTicketResolvido(dados);
-        } catch (error) {
-            console.error("Erro ao buscar: ", error);
-        }
-    }
 
     useEffect(() => {
         getAtendentes(),
-            getTickets(),
-            getTicketsResolvidos()
+            getTickets()
     }, []);
+
+
 
     const desempenhoAtendentes = listaAtendente.map((atendente) => {
 
         const ticketsDoAtendente = dadosTickets.filter(
             (ticket) =>
-                String(ticket.idAtendente) === String(atendente.id)
+                String(ticket.idUsuario) === String(atendente.idUsuario)
         );
 
-        const resolvidos = ticketsDoAtendente.filter(
-            (ticket) => ticket.status === "Concluído"
-        );
+        const resolvidos = ticketsDoAtendente.filter((ticket) => {
+            const status = ticket.idStatusTicketNavigation?.nome
+                ?.trim()
+                .toLowerCase();
+
+            return status === "concluído" || status === "concluido";
+        });
+
+        const slaCumprido = ticketsDoAtendente.length > 0
+            ? Math.round((resolvidos.length / ticketsDoAtendente.length) * 100)
+            : 0;
 
         return {
             ...atendente,
             ticketsResolvidos: resolvidos.length,
+            slaCumprido
         };
     });
 
+    function obterLimiteSLA(item) {
+        const horas = {
+            "P1.Baixa": 72,
+            "P2.Média": 48,
+            "P3.Alto": 24,
+            "P4.Crítico": 4
+        };
+
+        const prioridade = item.idPrioridadeNavigation?.nome;
+        const prazo = horas[prioridade];
+
+        if (!prazo || !item.dataHora) return null;
+
+        const abertura = new Date(item.dataHora).getTime();
+
+        return abertura + prazo * 60 * 60 * 1000;
+    }
+
+    function calcularSLA(item) {
+        const limite = obterLimiteSLA(item);
+
+        if (!limite) return "N/A";
+
+        const restante = limite - Date.now();
+
+        if (restante <= 0) return "Vencido";
+
+        const h = Math.floor(restante / 3600000);
+        const m = Math.floor((restante % 3600000) / 60000);
+
+        return `${h}h ${m}min`;
+    }
+
+    function calcularTempoExcedido(item) {
+        const limite = obterLimiteSLA(item);
+
+        if (!limite) return "--";
+
+        const excedido = Date.now() - limite;
+
+        if (excedido <= 0) return "--";
+
+        const horas = Math.floor(excedido / 3600000);
+        const minutos = Math.floor((excedido % 3600000) / 60000);
+
+        return `${horas}h ${minutos}min`;
+    }
+
+
     const ticketsSlaExcedido = dadosTickets.filter((ticket) => {
-        if (!ticket.prazo || ticket.status === "Concluído") {
+
+        const status = ticket.idStatusTicketNavigation?.nome
+            ?.trim()
+            .toLowerCase();
+
+        if (status === "concluido") {
             return false;
         }
 
-        const [dia, mes, ano] = ticket.prazo.split("/");
-
-        const prazo = new Date(
-            Number(ano),
-            Number(mes) - 1,
-            Number(dia)
-        );
-
-        return prazo < new Date(
-            new Date().getFullYear(),
-            new Date().getMonth(),
-            new Date().getDate()
-        );
+        return calcularSLA(ticket) === "Vencido";
     });
 
-    const corPrioridade = (prioridade) => {
-        switch (prioridade) {
-            case "P1.Baixo":
+    const ticketsDentroSla = dadosTickets.filter(
+        (ticket) =>
+            ticket.idStatusTicketNavigation?.nome?.toLowerCase() === "concluido"
+    );
+
+    const ticketsTransferidos = dadosTickets.filter(
+        (ticket) => ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== "concluido"
+    );
+
+    const totalTickets = dadosTickets.length;
+
+    const porcentagemTransferidos = totalTickets > 0
+        ? Math.round((ticketsTransferidos.length / totalTickets) * 100)
+        : 0;
+
+    const porcentagemResolvidos = totalTickets > 0
+        ? Math.round((ticketsDentroSla.length / totalTickets) * 100)
+        : 0;
+
+    const corPrioridade = (nome) => {
+        switch (nome) {
+            case "P1.Baixa":
                 return "#026C60";
-            case "P2.Médio":
+
+            case "P2.Média":
                 return "#C9A801";
+
             case "P3.Alto":
                 return "#C46E0C";
+
             case "P4.Crítico":
                 return "#AF0025";
+
             default:
                 return "#64748B";
         }
@@ -171,7 +250,12 @@ export default function TelaN3() {
                                     <div style={TelaN3Styles.cText}>
 
                                         <h2 style={TelaN3Styles.saudacao}>
-                                            Olá, {usuario.nome || "Usuário"}!
+                                            Olá, {
+                                                usuarioNome?.nome ||
+                                                usuarioNome?.Nome ||
+                                                usuarioNome?.name ||
+                                                "Usuário"
+                                            }!
                                         </h2>
 
                                         <p style={TelaN3Styles.text}>
@@ -347,7 +431,7 @@ export default function TelaN3() {
                                                     </p>
 
                                                     <h3 style={TelaN3Styles.cardValue}>
-                                                        248
+                                                        {dadosTickets.length}
                                                     </h3>
 
                                                 </div>
@@ -364,7 +448,7 @@ export default function TelaN3() {
                                                 />
 
                                                 <p style={TelaN3Styles.cardTrendText}>
-                                                    15% em relação ao período anterior
+                                                    Todos os tickets encontrados
                                                 </p>
 
                                             </div>
@@ -410,7 +494,7 @@ export default function TelaN3() {
                                                     </p>
 
                                                     <h3 style={TelaN3Styles.cardValue}>
-                                                        92%
+                                                        {ticketsDentroSla.length}
                                                     </h3>
 
                                                 </div>
@@ -427,7 +511,7 @@ export default function TelaN3() {
                                                 />
 
                                                 <p style={TelaN3Styles.cardTrendText}>
-                                                    5% em relação ao período anterior
+                                                    Tickets dentro do prazo de entrega
                                                 </p>
 
                                             </div>
@@ -473,7 +557,7 @@ export default function TelaN3() {
                                                     </p>
 
                                                     <h3 style={TelaN3Styles.cardValue}>
-                                                        18
+                                                        {ticketsSlaExcedido.length}
                                                     </h3>
 
                                                 </div>
@@ -490,7 +574,7 @@ export default function TelaN3() {
                                                 />
 
                                                 <p style={TelaN3Styles.cardTrendText}>
-                                                    6% em relação ao período anterior
+                                                    Tickets fora do prazo de entrega
                                                 </p>
 
                                             </div>
@@ -536,7 +620,7 @@ export default function TelaN3() {
                                                     </p>
 
                                                     <h3 style={TelaN3Styles.cardValue}>
-                                                        38
+                                                        {ticketsRecorrentes.length}
                                                     </h3>
 
                                                 </div>
@@ -553,7 +637,7 @@ export default function TelaN3() {
                                                 />
 
                                                 <p style={TelaN3Styles.cardTrendText}>
-                                                    15% em relação ao período anterior
+                                                    Tickets que são recorrentes
                                                 </p>
 
                                             </div>
@@ -604,7 +688,7 @@ export default function TelaN3() {
                                                     <div style={TelaN3Styles.indicadorTaxa}>
 
                                                         <h2 style={TelaN3Styles.valorTaxa}>
-                                                            19%
+                                                            {porcentagemTransferidos}%
                                                         </h2>
 
                                                         <p style={TelaN3Styles.descricaoTaxa}>
@@ -615,7 +699,7 @@ export default function TelaN3() {
                                                     </div>
 
                                                     <p style={TelaN3Styles.quantidadeTaxa}>
-                                                        (210 / 1.470)
+                                                        ({ticketsTransferidos.length} / {totalTickets})
                                                     </p>
 
                                                     <div style={TelaN3Styles.divisorTaxa} />
@@ -623,7 +707,7 @@ export default function TelaN3() {
                                                     <div style={TelaN3Styles.indicadorTaxa}>
 
                                                         <h2 style={TelaN3Styles.valorTaxa}>
-                                                            81%
+                                                            {porcentagemResolvidos}%
                                                         </h2>
 
                                                         <p style={TelaN3Styles.descricaoTaxa}>
@@ -634,7 +718,7 @@ export default function TelaN3() {
                                                     </div>
 
                                                     <p style={TelaN3Styles.quantidadeTaxa}>
-                                                        (1.260 / 1.470)
+                                                        ({ticketsDentroSla.length} / {totalTickets})
                                                     </p>
 
                                                 </div>
@@ -682,9 +766,9 @@ export default function TelaN3() {
                                             SLA cumprido
                                         </th>
 
-                                        <th style={TelaN3Styles.coluna}>
+                                        {/* <th style={TelaN3Styles.coluna}>
                                             Tempo médio - resposta
-                                        </th>
+                                        </th> */}
 
                                         <th style={TelaN3Styles.coluna}>
                                             Departamento
@@ -696,7 +780,7 @@ export default function TelaN3() {
                                 <tbody>
 
                                     {desempenhoAtendentes.map((atendente) => (
-                                        <tr key={atendente.id} style={TelaN3Styles.linhaTabela}>
+                                        <tr key={atendente.idUsuario} style={TelaN3Styles.linhaTabela}>
 
                                             <td style={TelaN3Styles.celulaAtendente}>
                                                 <div style={TelaN3Styles.infoAtendente}>
@@ -723,16 +807,16 @@ export default function TelaN3() {
                                             </td>
 
                                             <td style={TelaN3Styles.colunaDesempenho}>
-                                                {atendente.sla ?? "--"}
+                                                {atendente.slaCumprido}%
                                             </td>
 
-                                            <td style={TelaN3Styles.colunaDesempenho}>
+                                            {/* <td style={TelaN3Styles.colunaDesempenho}>
                                                 {atendente.tempoMedio ?? "--"}
-                                            </td>
+                                            </td> */}
 
                                             <td style={TelaN3Styles.colunaDesempenho}>
                                                 <span style={TelaN3Styles.departamentos}>
-                                                    {atendente.departamento ?? "--"}
+                                                    {atendente.idDepartamentoNavigation?.nome ?? "--"}
                                                 </span>
                                             </td>
 
@@ -749,8 +833,9 @@ export default function TelaN3() {
 
                         <div style={TelaN3Styles.caixaSla}>
 
+
                             <h3 style={TelaN3Styles.tituloTabela}>
-                                SLA excedido (últimos 7 dias)
+                                SLA Excedido (últimos 7 dias)
                             </h3>
 
                             <table style={TelaN3Styles.tabela}>
@@ -782,7 +867,7 @@ export default function TelaN3() {
                                         <tr key={ticket.id} style={TelaN3Styles.linhaTabela}>
 
                                             <td style={TelaN3Styles.coluna}>
-                                                <strong>#{ticket.id}</strong>
+                                                <strong>#{ticket.nome}</strong>
                                             </td>
 
                                             <td style={{
@@ -790,7 +875,7 @@ export default function TelaN3() {
                                                 color: "#233D6A",
                                                 fontWeight: "bold"
                                             }}>
-                                                SENAI
+                                                {ticket.idClienteNavigation?.nome ?? "--"}
                                             </td>
 
                                             <td style={{
@@ -798,14 +883,14 @@ export default function TelaN3() {
                                                 color: "#B50F11",
                                                 fontWeight: "bold"
                                             }}>
-                                                01:05:51
+                                                {calcularTempoExcedido(ticket)}
                                             </td>
 
                                             <td style={TelaN3Styles.coluna}>
                                                 <span style={{
-                                                    backgroundColor: corPrioridade(ticket.prioridade),
+                                                    backgroundColor: corPrioridade(ticket.idPrioridadeNavigation?.nome),
                                                     color: "#FFFFFF",
-                                                    width: "85px",
+                                                    width: "70px",
                                                     height: "25px",
                                                     padding: "0",
                                                     borderRadius: "8px",
@@ -817,7 +902,7 @@ export default function TelaN3() {
                                                     fontSize: "11px",
                                                     whiteSpace: "nowrap"
                                                 }}>
-                                                    {ticket.prioridade}
+                                                    {ticket.idPrioridadeNavigation?.nome ?? "--"}
                                                 </span>
                                             </td>
 
