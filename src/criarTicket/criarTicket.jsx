@@ -16,21 +16,25 @@ export default function CriarTicket() {
   const [titulo, setTitulo] = useState("");
   const [departamento, setDepartamento] = useState("");
   const [cliente, setCliente] = useState("");
+  const [novoCliente, setNovoCliente] = useState("");
   const [telefone, setTelefone] = useState("");
   const [descricao, setDescricao] = useState("");
   const [previa, setPrevia] = useState(null);
 
   const [departamentos, setDepartamentos] = useState([]);
-  const [prioridades, setPrioridades] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [statusTickets, setStatusTicket] = useState([]);
 
+  const [idStatusPendente, setIdStatusPendente] = useState("");
+  const [prioridades, setPrioridades] = useState([]);
+  const [idPrioridadeBaixa, setIdPrioridadeBaixa] = useState("");
+
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
   const [mostrarClientes, setMostrarClientes] = useState(false);
-  const [novoCliente, setNovoCliente] = useState("");
   const [mostrarCadastroCliente, setMostrarCadastroCliente] = useState(false);
   const [arquivo, setArquivo] = useState(null);
   const [idPrioridade, setIdPrioridade] = useState("");
+
   const { token, setToken } = useContext(UsuarioContext)
 
   const clientesFiltrados = clientes.filter((item) =>
@@ -82,6 +86,8 @@ export default function CriarTicket() {
   }
 
   async function cadastrarCliente() {
+    const telefoneNumeros = telefone.replace(/\D/g, "");
+
     if (!novoCliente.trim()) {
       alert("Informe o nome do cliente.");
       return;
@@ -97,6 +103,7 @@ export default function CriarTicket() {
         nome: novoCliente.trim(),
         telefone: telefoneNumeros
       });
+
 
       const clienteCriado = response.data;
 
@@ -122,16 +129,14 @@ export default function CriarTicket() {
   useEffect(() => {
     const buscarIdsPadrao = async () => {
       try {
-        const [resPrioridades, resStatus] = await Promise.all([
-          api.get("/Prioridade"),
-          api.get("/StatusTicket")
-        ]);
+        const listaPrioridades = await api.get("/Prioridade");
+        const listaStatus = await api.get("/StatusTicket");
 
-        const prioridadeBaixa = resPrioridades.data.find(
+        const prioridadeBaixa = listaPrioridades.data.find(
           p => p.nome?.toLowerCase() === "baixa"
         );
 
-        const statusPendente = resStatus.data.find(
+        const statusPendente = listaStatus.data.find(
           s => s.nome?.toLowerCase() === "pendente"
         );
 
@@ -143,11 +148,11 @@ export default function CriarTicket() {
           setIdStatusPendente(statusPendente.idStatusTicket);
         }
 
-        console.log("PRIORIDADE BAIXA:", prioridadeBaixa);
-        console.log("STATUS PENDENTE:", statusPendente);
+        console.log("Prioridade baixa:", prioridadeBaixa);
+        console.log("Status pendente:", statusPendente);
 
       } catch (error) {
-        console.error("ERRO AO BUSCAR IDs:", error.response?.data || error);
+        console.error("Erro ao buscar IDs:", error.response?.data || error);
       }
     };
 
@@ -180,7 +185,7 @@ export default function CriarTicket() {
     buscarDepartamentos();
     buscarClientes();
     buscarPrioridades();
-    buscarStatus
+    buscarStatus()
   }, []);
 
   // Liberar URL da imagem
@@ -255,6 +260,11 @@ export default function CriarTicket() {
       console.log(localStorage.getItem("token"))
       console.log(usuario)
 
+      if (!idPrioridade || !idStatusPendente) {
+        alert("Prioridade ou status não foram carregados.");
+        return;
+      }
+
       const formData = new FormData();
       formData.append("Nome", titulo.trim());
       formData.append("Descricao", descricao.trim());
@@ -262,7 +272,7 @@ export default function CriarTicket() {
       formData.append("IdUsuario", usuario.jti);
       formData.append("IdPrioridade", idPrioridade);
       formData.append("IdDepartamento", departamento);
-      formData.append("IdStatusTicket", "9c507f87-256c-4865-baf9-2e01195afc82");
+      formData.append("IdStatusTicket", idStatusPendente);
 
       if (arquivo) {
         formData.append("Imagem", arquivo);
@@ -586,9 +596,9 @@ export default function CriarTicket() {
                               padding: "0 10px"
                             }}
                             placeholder="(11) 99999-9999"
-                            value={novoTelefone}
+                            value={telefone}
                             onChange={(e) =>
-                              setNovoTelefone(formatarTelefone(e.target.value))
+                              setTelefone(formatarTelefone(e.target.value))
                             }
                           />
                         </div>
