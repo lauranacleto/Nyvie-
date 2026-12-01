@@ -18,7 +18,8 @@
     "react-native": "^0.88.0",
     "react-native-web": "^0.21.4",
     "react-router": "^8.5.0",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.5",
+    "sweetalert2": "^11.26.26"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
