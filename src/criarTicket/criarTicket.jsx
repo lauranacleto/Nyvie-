@@ -27,7 +27,6 @@ export default function CriarTicket() {
 
   const [idStatusPendente, setIdStatusPendente] = useState("");
   const [prioridades, setPrioridades] = useState([]);
-  const [idPrioridadeBaixa, setIdPrioridadeBaixa] = useState("");
 
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
   const [mostrarClientes, setMostrarClientes] = useState(false);
