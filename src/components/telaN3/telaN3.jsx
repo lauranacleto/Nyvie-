@@ -84,19 +84,81 @@ export default function TelaN3() {
             getTickets()
     }, []);
 
+    const ticketsFiltrados = dadosTickets.filter((ticket) => {
+
+        // Período
+        const dataTicket = new Date(ticket.dataHora);
+        const dataLimite = new Date();
+
+        dataLimite.setDate(dataLimite.getDate() - Number(periodo));
+
+        if (dataTicket < dataLimite) return false;
+
+
+        // Prioridade
+        if (prioridade) {
+            const prioridades = {
+                alta: "P3.Alto",
+                média: "P2.Média",
+                baixa: "P1.Baixa"
+            };
+
+            if (ticket.idPrioridadeNavigation?.nome !== prioridades[prioridade]) {
+                return false;
+            }
+        }
+
+
+        // Atendente
+        if (atendente && ticket.idUsuario !== atendente) {
+            return false;
+        }
+
+
+        // Serviço / Departamento
+        if (servico) {
+            const departamento = ticket.idDepartamentoNavigation?.nome;
+
+            if (servico === "1" && !departamento?.includes("SOC")) {
+                return false;
+            }
+
+            if (
+                (servico === "2" || servico === "3") &&
+                !departamento?.includes("NOC")
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+
+    useEffect(() => {
+        const buscarRecorrentes = async () => {
+            const recorrentes = await gerarResumo(dadosTickets);
+
+            setTicketsRecorrentes(
+                Array.isArray(recorrentes) ? recorrentes : []
+            );
+        };
+
+        if (dadosTickets.length > 0) {
+            buscarRecorrentes();
+        }
+    }, [dadosTickets]);
+
 
 
     const desempenhoAtendentes = listaAtendente.map((atendente) => {
 
-        const ticketsDoAtendente = dadosTickets.filter(
+        const ticketsDoAtendente = ticketsFiltrados.filter(
             (ticket) =>
                 String(ticket.idUsuario) === String(atendente.idUsuario)
         );
 
         const resolvidos = ticketsDoAtendente.filter((ticket) => {
-            const status = ticket.idStatusTicketNavigation?.nome
-                ?.trim()
-                .toLowerCase();
+            const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
 
             return status === "concluído" || status === "concluido";
         });
@@ -161,29 +223,30 @@ export default function TelaN3() {
     }
 
 
-    const ticketsSlaExcedido = dadosTickets.filter((ticket) => {
+    const ticketsSlaExcedido = ticketsFiltrados.filter((ticket) => {
 
-        const status = ticket.idStatusTicketNavigation?.nome
-            ?.trim()
-            .toLowerCase();
+        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
 
-        if (status === "concluido") {
+        if (status === "concluído" || status === "concluido") {
             return false;
         }
 
         return calcularSLA(ticket) === "Vencido";
     });
 
-    const ticketsDentroSla = dadosTickets.filter(
-        (ticket) =>
-            ticket.idStatusTicketNavigation?.nome?.toLowerCase() === "concluido"
-    );
+    const ticketsDentroSla = ticketsFiltrados.filter((ticket) => {
+        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
 
-    const ticketsTransferidos = dadosTickets.filter(
-        (ticket) => ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== "concluido"
-    );
+        return status === "concluído" || status === "concluido";
+    });
 
-    const totalTickets = dadosTickets.length;
+    const ticketsTransferidos = ticketsFiltrados.filter((ticket) => {
+        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
+
+        return status !== "concluído" && status !== "concluido";
+    });
+
+    const totalTickets = ticketsFiltrados.length;
 
     const porcentagemTransferidos = totalTickets > 0
         ? Math.round((ticketsTransferidos.length / totalTickets) * 100)
@@ -332,10 +395,9 @@ export default function TelaN3() {
                                             <span>Atendente</span>
 
                                             <strong>
-                                                {atendente === "1" ? "Lucas" :
-                                                    atendente === "2" ? "Maria" :
-                                                        atendente === "3" ? "João" :
-                                                            "Todos"}
+                                                {listaAtendente.find(
+                                                    (item) => String(item.idUsuario) === atendente
+                                                )?.nome || "Todos"}
                                             </strong>
                                         </div>
 
@@ -346,9 +408,12 @@ export default function TelaN3() {
                                             onChange={(e) => setAtendente(e.target.value)}
                                         >
                                             <option value="">Todos</option>
-                                            <option value="1">Lucas</option>
-                                            <option value="2">Maria</option>
-                                            <option value="3">João</option>
+
+                                            {listaAtendente.map((item) => (
+                                                <option key={item.idUsuario} value={item.idUsuario}>
+                                                    {item.nome}
+                                                </option>
+                                            ))}
                                         </select>
 
                                         <ChevronDown size={16} />
