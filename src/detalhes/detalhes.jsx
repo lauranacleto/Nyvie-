@@ -8,6 +8,7 @@ import Aside from '../components/aside/aside';
 
 import api from '../../services/services';
 import iconTicket from '../assets/ticket.svg';
+const API_ORIGIN = api.defaults.baseURL.replace(/\/api\/?$/, "");
 
 // Transforma a data da API (2026-10-28T14:30:00) em 28/10/2026
 function formatarData(valor) {
@@ -24,6 +25,7 @@ export default function Detalhes() {
   // pega o id que veio na URL: /detalhes/:id
   const { id } = useParams();
 
+  console.log('ID do ticket:', id);
   const [ticket, setTicket] = useState(null);
   const [carregando, setCarregando] = useState(true);
 
@@ -34,6 +36,7 @@ export default function Detalhes() {
 
         const response = await api.get(`/Ticket/${id}`);
         setTicket(response.data);
+        console.log('Dados do ticket:', response.data);
       } catch (error) {
         console.error('Erro ao buscar ticket:', error);
         setTicket(null);
@@ -74,9 +77,18 @@ export default function Detalhes() {
                 {/* Imagem + informações */}
                 <div style={detalhesStyles.linhaMeio}>
                   {ticket.imagem ? (
-                    <img src={ticket.imagem} alt={ticket.nome} style={detalhesStyles.imagem} />
+                    <img
+                      src={`${API_ORIGIN}/imagens/${encodeURIComponent(ticket.imagem)}`}
+                      alt={ticket.nome}
+                      style={detalhesStyles.imagem}
+                      onError={(e) => {
+                        console.error("Erro ao carregar imagem:", e.currentTarget.src);
+                      }}
+                    />
                   ) : (
-                    <div style={detalhesStyles.imagem}></div>
+                    <div style={detalhesStyles.imagem}>
+                      Imagem não disponível
+                    </div>
                   )}
 
                   <div style={detalhesStyles.infoCaixa}>
