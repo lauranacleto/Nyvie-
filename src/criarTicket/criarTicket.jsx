@@ -5,13 +5,13 @@ import { useContext } from "react";
 import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
-
-import { gerarPrioridadeTicket } from "../../services/IAServices.js";
-import { gerarDescricaoTicket } from "../../services/IAServices.js";
+import Swal from 'sweetalert2';
+import { gerarDescricaoEPrioridadeTicket } from "../../services/IAServices.js";
 import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 import { UsuarioContext } from "../context/UsuarioContext.jsx";
 import { jwtDecode } from "jwt-decode";
+
 
 export default function CriarTicket() {
 
@@ -22,6 +22,7 @@ export default function CriarTicket() {
   const [telefone, setTelefone] = useState("");
   const [descricao, setDescricao] = useState("");
   const [previa, setPrevia] = useState(null);
+
 
   const [departamentos, setDepartamentos] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -74,7 +75,6 @@ export default function CriarTicket() {
       console.log("Erro ao buscar clientes:", error);
     }
   }
-
   async function buscarStatus() {
     try {
       const response = await api.get("/StatusTicket");
@@ -266,20 +266,64 @@ export default function CriarTicket() {
         return;
       }
 
-      //chamada da IA
-      const respostaIA = await gerarPrioridadeTicket({ descricao: descricao.trim() }, prioridades);
-      setIdPrioridade(respostaIA);
+      // Chamada da IA
+      const resultadoIA = await gerarDescricaoEPrioridadeTicket(
+        { descricao: descricao.trim() },
+        prioridades
+      );
 
-      const respostaIAdescricao = await gerarDescricaoTicket({ descricao: descricao.trim() });
-      setDescricao(respostaIAdescricao);
+      const descricaoGerada = resultadoIA.descricao;
+      const prioridade = resultadoIA.prioridade;
 
+      if (!descricaoGerada || !prioridade) {
+        alert("Não foi possível gerar a descrição e identificar a prioridade.");
+        return;
+      }
+
+      const idSugerido =
+        prioridade.idPrioridade ??
+        prioridade.IdPrioridade ??
+        prioridade.id;
+
+      // Abre o SweetAlert
+      const resultado = await Swal.fire({
+        title: "Análise da Inteligência Artificial",
+        text: "A IA analisou o problema e sugeriu uma prioridade.",
+        input: "select",
+        inputOptions: Object.fromEntries(
+          prioridades.map((item) => [
+            item.idPrioridade,
+            item.nome
+          ])
+        ),
+        inputValue: idSugerido,
+        inputPlaceholder: "Selecione uma prioridade",
+        showCancelButton: true,
+        confirmButtonText: "Confirmar prioridade",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+    inputValidator: (value) => {
+          if (!value) {
+            return "Selecione uma prioridade.";
+          }
+        }
+      });
+
+      if (!resultado.isConfirmed) {
+        return;
+      }
+
+      const prioridadeFinal = resultado.value;
+
+      setDescricao(descricaoGerada);
 
       const formData = new FormData();
       formData.append("Nome", titulo.trim());
       formData.append("Descricao", descricao.trim());
       formData.append("IdCliente", clienteSelecionado.idCliente);
       formData.append("IdUsuario", usuario.jti);
-      formData.append("IdPrioridade", idPrioridade);
+      formData.append("IdPrioridade", prioridadeFinal);
       formData.append("IdDepartamento", departamento);
       formData.append("IdStatusTicket", idStatusPendente);
 
@@ -292,7 +336,7 @@ export default function CriarTicket() {
       console.log("Ticket cadastrado:", response.data);
       alert("Ticket cadastrado com sucesso!");
 
-      
+
 
       setTitulo("");
       setDepartamento("");

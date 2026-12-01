@@ -249,7 +249,7 @@ export default function Overview() {
     const cards = [
         { chave: "tt", cor: "#1F4E9E", valor: todosTickets.length, rotulo: "Total de Tickets" },
         { chave: "c", cor: "#26806F", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Concluído").length, rotulo: "Concluídos" },
-        { chave: "ea", cor: "#F29900", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em adoção").length, rotulo: "Em adoção" },
+        { chave: "ea", cor: "#F29900", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length, rotulo: "Em adoção" },
         { chave: "p", cor: "#E0264B", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Pendente").length, rotulo: "Pendentes" },
         { chave: "ea2", cor: "#C9A801", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Andamento").length, rotulo: "Em andamento" },
     ];
@@ -274,7 +274,7 @@ export default function Overview() {
                             Bom dia, Lorenzo!
                         </h2>
                         <p style={layout.bannerTexto}>
-                            Você tem {todosTickets.filter(ticket => ticket.status === "Em adoção").length} tickets em adoção
+                            Você tem {todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length} tickets em adoção
                         </p>
                     </div>
                 </div>
@@ -376,7 +376,7 @@ export default function Overview() {
 
                                             <td style={celula({ padding: "12px 24px" })}>
                                                 <div style={{ width: "100%", fontSize: 15, lineHeight: "22px", wordBreak: "break-word" }}>
-                                                    {item.descricao}
+                                                    {item.descricao?.slice(0, 40)}...
                                                 </div>
                                             </td>
 
