@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Camera } from "lucide-react";
-
+import {
+  registrarNotificacaoTicket
+} from "../../services/notificacaoService.js";
 import { editarTicketStyles } from "./editarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
@@ -238,11 +240,11 @@ export default function EditarTicket() {
         response.data?.idCliente
           ? response.data
           : listaAtualizada.find(
-              (c) =>
-                c.nome?.trim().toLowerCase() ===
-                  novoCliente.trim().toLowerCase() &&
-                c.telefone?.replace(/\D/g, "") === telefoneNumeros
-            );
+            (c) =>
+              c.nome?.trim().toLowerCase() ===
+              novoCliente.trim().toLowerCase() &&
+              c.telefone?.replace(/\D/g, "") === telefoneNumeros
+          );
 
       if (!clienteCriado?.idCliente) {
         alert(
@@ -366,6 +368,25 @@ export default function EditarTicket() {
 
       // Atualizar ticket
       await api.put(`/Ticket/${id}`, formData);
+
+      // Pega o usuário responsável pelo ticket
+      const idUsuarioResponsavel =
+        ticketOriginal.idUsuario ||
+        ticketOriginal.idUsuarioNavigation?.idUsuario;
+
+      // Registra a notificação
+      await registrarNotificacaoTicket({
+
+        idTicket: id,
+
+        idUsuario: idUsuarioResponsavel,
+
+        descricao: `O ticket "${titulo.trim()}" foi atualizado.`
+
+      });
+
+      alert("Ticket atualizado com sucesso!");
+
 
       alert("Ticket atualizado com sucesso!");
 
@@ -567,225 +588,225 @@ export default function EditarTicket() {
                         cliente.trim().length > 0 &&
                         !mostrarCadastroCliente && (
 
-                        <div style={{
-                          position: "absolute",
-                          top: "100%",
-                          left: 0,
-                          width: "100%",
-                          backgroundColor: "#FFFFFF",
-                          border: "1px solid #D6E8FA",
-                          borderRadius: "6px",
-                          zIndex: 10,
-                          maxHeight: "180px",
-                          overflowY: "auto",
-                          boxSizing: "border-box",
-                          boxShadow: "0 3px 8px rgba(0,0,0,0.08)"
-                        }}>
+                          <div style={{
+                            position: "absolute",
+                            top: "100%",
+                            left: 0,
+                            width: "100%",
+                            backgroundColor: "#FFFFFF",
+                            border: "1px solid #D6E8FA",
+                            borderRadius: "6px",
+                            zIndex: 10,
+                            maxHeight: "180px",
+                            overflowY: "auto",
+                            boxSizing: "border-box",
+                            boxShadow: "0 3px 8px rgba(0,0,0,0.08)"
+                          }}>
 
-                          {clientesFiltrados.map((item) => (
-
-                            <div
-                              key={item.idCliente}
-                              onClick={() => selecionarCliente(item)}
-                              style={{
-                                padding: "11px 12px",
-                                cursor: "pointer",
-                                borderBottom: "1px solid #EEEEEE"
-                              }}
-                            >
-                              {item.nome}
-                            </div>
-
-                          ))}
-
-                          {/* Nenhum cliente encontrado */}
-                          {clientesFiltrados.length === 0 && (
-
-                            <>
-                              <div style={{
-                                padding: "10px 12px",
-                                color: "#777777",
-                                fontSize: "13px"
-                              }}>
-                                Nenhum cliente encontrado.
-                              </div>
+                            {clientesFiltrados.map((item) => (
 
                               <div
-                                onClick={() => {
-
-                                  setNovoCliente(cliente.trim());
-                                  setMostrarClientes(false);
-                                  setMostrarCadastroCliente(true);
-
-                                }}
+                                key={item.idCliente}
+                                onClick={() => selecionarCliente(item)}
                                 style={{
                                   padding: "11px 12px",
                                   cursor: "pointer",
-                                  color: "#245B91",
-                                  fontSize: "13px",
-                                  fontWeight: "600",
-                                  borderTop: "1px solid #EEEEEE"
+                                  borderBottom: "1px solid #EEEEEE"
                                 }}
                               >
-                                + Cadastrar "{cliente.trim()}" como novo cliente
+                                {item.nome}
                               </div>
-                            </>
 
-                          )}
+                            ))}
 
-                        </div>
+                            {/* Nenhum cliente encontrado */}
+                            {clientesFiltrados.length === 0 && (
 
-                      )}
+                              <>
+                                <div style={{
+                                  padding: "10px 12px",
+                                  color: "#777777",
+                                  fontSize: "13px"
+                                }}>
+                                  Nenhum cliente encontrado.
+                                </div>
+
+                                <div
+                                  onClick={() => {
+
+                                    setNovoCliente(cliente.trim());
+                                    setMostrarClientes(false);
+                                    setMostrarCadastroCliente(true);
+
+                                  }}
+                                  style={{
+                                    padding: "11px 12px",
+                                    cursor: "pointer",
+                                    color: "#245B91",
+                                    fontSize: "13px",
+                                    fontWeight: "600",
+                                    borderTop: "1px solid #EEEEEE"
+                                  }}
+                                >
+                                  + Cadastrar "{cliente.trim()}" como novo cliente
+                                </div>
+                              </>
+
+                            )}
+
+                          </div>
+
+                        )}
 
                       {/* Mini tela de cadastro de cliente */}
                       {mostrarCadastroCliente &&
                         cliente.trim().length > 0 &&
                         clientesFiltrados.length === 0 && (
 
-                        <div style={{
-                          position: "absolute",
-                          top: "calc(100% + 6px)",
-                          left: 0,
-                          width: "100%",
-                          backgroundColor: "#FFFFFF",
-                          padding: "16px",
-                          border: "1px solid #D6E8FA",
-                          borderRadius: "8px",
-                          zIndex: 20,
-                          boxSizing: "border-box",
-                          boxShadow: "0 5px 16px rgba(11, 27, 56, 0.12)"
-                        }}>
-
                           <div style={{
-                            borderBottom: "1px solid #E8EEF5",
-                            paddingBottom: "10px",
-                            marginBottom: "13px"
+                            position: "absolute",
+                            top: "calc(100% + 6px)",
+                            left: 0,
+                            width: "100%",
+                            backgroundColor: "#FFFFFF",
+                            padding: "16px",
+                            border: "1px solid #D6E8FA",
+                            borderRadius: "8px",
+                            zIndex: 20,
+                            boxSizing: "border-box",
+                            boxShadow: "0 5px 16px rgba(11, 27, 56, 0.12)"
                           }}>
 
-                            <h4 style={{
-                              margin: 0,
-                              color: "#1D68BE",
-                              fontSize: "15px",
-                              fontWeight: "600"
+                            <div style={{
+                              borderBottom: "1px solid #E8EEF5",
+                              paddingBottom: "10px",
+                              marginBottom: "13px"
                             }}>
-                              Cadastrar novo cliente
-                            </h4>
 
-                            <span style={{
-                              fontSize: "12px",
-                              color: "#233D6A"
+                              <h4 style={{
+                                margin: 0,
+                                color: "#1D68BE",
+                                fontSize: "15px",
+                                fontWeight: "600"
+                              }}>
+                                Cadastrar novo cliente
+                              </h4>
+
+                              <span style={{
+                                fontSize: "12px",
+                                color: "#233D6A"
+                              }}>
+                                Preencha os dados para continuar
+                              </span>
+
+                            </div>
+
+                            {/* Nome */}
+                            <div style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "6px",
+                              marginBottom: "12px"
                             }}>
-                              Preencha os dados para continuar
-                            </span>
 
-                          </div>
-
-                          {/* Nome */}
-                          <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "6px",
-                            marginBottom: "12px"
-                          }}>
-
-                            <label style={{
-                              fontSize: "12px",
-                              fontWeight: "600",
-                              color: "#34445A"
-                            }}>
-                              Nome
-                            </label>
-
-                            <input
-                              type="text"
-                              style={{
-                                ...s.input,
-                                width: "100%",
-                                height: "36px",
-                                fontSize: "13px",
-                                boxSizing: "border-box",
-                                border: "1px solid #D5DFEA",
-                                borderRadius: "5px",
-                                padding: "0 10px"
-                              }}
-                              placeholder="Nome do cliente"
-                              value={novoCliente}
-                              onChange={(e) => setNovoCliente(e.target.value)}
-                            />
-
-                          </div>
-
-                          {/* Telefone */}
-                          <div style={{
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "6px"
-                          }}>
-
-                            <label style={{
-                              fontSize: "12px",
-                              fontWeight: "600",
-                              color: "#34445A"
-                            }}>
-                              Telefone
-                            </label>
-
-                            <input
-                              type="tel"
-                              style={{
-                                ...s.input,
-                                width: "100%",
-                                height: "36px",
-                                fontSize: "13px",
-                                boxSizing: "border-box",
-                                border: "1px solid #D5DFEA",
-                                borderRadius: "5px",
-                                padding: "0 10px"
-                              }}
-                              placeholder="(11) 99999-9999"
-                              value={novoTelefone}
-                              onChange={(e) =>
-                                setNovoTelefone(formatarTelefone(e.target.value))
-                              }
-                            />
-
-                          </div>
-
-                          {/* Botão cadastrar */}
-                          <div style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            alignItems: "center",
-                            gap: "10px",
-                            marginTop: "16px",
-                            paddingTop: "11px",
-                            borderTop: "1px solid #E8EEF5"
-                          }}>
-
-                            <button
-                              type="button"
-                              onClick={cadastrarCliente}
-                              disabled={cadastrandoCliente}
-                              style={{
-                                backgroundColor: "#1D68BE",
-                                border: "none",
-                                borderRadius: "5px",
-                                color: "#FFFFFF",
+                              <label style={{
                                 fontSize: "12px",
                                 fontWeight: "600",
-                                cursor: cadastrandoCliente ? "not-allowed" : "pointer",
-                                padding: "8px 15px",
-                                opacity: cadastrandoCliente ? 0.7 : 1
-                              }}
-                            >
-                              {cadastrandoCliente ? "Cadastrando..." : "Cadastrar"}
-                            </button>
+                                color: "#34445A"
+                              }}>
+                                Nome
+                              </label>
+
+                              <input
+                                type="text"
+                                style={{
+                                  ...s.input,
+                                  width: "100%",
+                                  height: "36px",
+                                  fontSize: "13px",
+                                  boxSizing: "border-box",
+                                  border: "1px solid #D5DFEA",
+                                  borderRadius: "5px",
+                                  padding: "0 10px"
+                                }}
+                                placeholder="Nome do cliente"
+                                value={novoCliente}
+                                onChange={(e) => setNovoCliente(e.target.value)}
+                              />
+
+                            </div>
+
+                            {/* Telefone */}
+                            <div style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "6px"
+                            }}>
+
+                              <label style={{
+                                fontSize: "12px",
+                                fontWeight: "600",
+                                color: "#34445A"
+                              }}>
+                                Telefone
+                              </label>
+
+                              <input
+                                type="tel"
+                                style={{
+                                  ...s.input,
+                                  width: "100%",
+                                  height: "36px",
+                                  fontSize: "13px",
+                                  boxSizing: "border-box",
+                                  border: "1px solid #D5DFEA",
+                                  borderRadius: "5px",
+                                  padding: "0 10px"
+                                }}
+                                placeholder="(11) 99999-9999"
+                                value={novoTelefone}
+                                onChange={(e) =>
+                                  setNovoTelefone(formatarTelefone(e.target.value))
+                                }
+                              />
+
+                            </div>
+
+                            {/* Botão cadastrar */}
+                            <div style={{
+                              display: "flex",
+                              justifyContent: "flex-end",
+                              alignItems: "center",
+                              gap: "10px",
+                              marginTop: "16px",
+                              paddingTop: "11px",
+                              borderTop: "1px solid #E8EEF5"
+                            }}>
+
+                              <button
+                                type="button"
+                                onClick={cadastrarCliente}
+                                disabled={cadastrandoCliente}
+                                style={{
+                                  backgroundColor: "#1D68BE",
+                                  border: "none",
+                                  borderRadius: "5px",
+                                  color: "#FFFFFF",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  cursor: cadastrandoCliente ? "not-allowed" : "pointer",
+                                  padding: "8px 15px",
+                                  opacity: cadastrandoCliente ? 0.7 : 1
+                                }}
+                              >
+                                {cadastrandoCliente ? "Cadastrando..." : "Cadastrar"}
+                              </button>
+
+                            </div>
 
                           </div>
 
-                        </div>
-
-                      )}
+                        )}
 
                     </div>
 
