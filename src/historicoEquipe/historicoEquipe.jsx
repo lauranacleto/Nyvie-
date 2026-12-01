@@ -8,11 +8,54 @@ import Aside from '../components/aside/aside';
 
 import perfilAzul from '../assets/perfilAzul.svg';
 
-import api from '../../services/services';
+import api, { apiPort } from '../../services/services';
+
+function montarFuncionarios(usuarios) {
+  return usuarios.map((usuario) => ({
+    id: usuario.idUsuario,
+    nome: usuario.nome,
+    email: usuario.email,
+    cargo: usuario.idCargoNavigation?.nome ?? '',
+    imagem: usuario.imagem,
+  }));
+}
+
+function montarHistorico(tickets) {
+  const formatarNumero = (indice) => '#' + String(indice + 1).padStart(5, '0');
+  const formatarData = (data) => new Date(data).toLocaleDateString('pt-BR');
+
+  return tickets
+    .map((ticket, indice) => ({ ticket, numero: formatarNumero(indice) }))
+    .filter(({ ticket }) => ticket.idUsuario)
+    .map(({ ticket, numero }) => {
+      const nome = ticket.idUsuarioNavigation?.nome ?? 'Atendente';
+      const concluido = ticket.idStatusTicketNavigation?.nome === 'Concluído';
+
+      return concluido
+        ? {
+            id: ticket.idTicket,
+            funcionarioId: ticket.idUsuario,
+            tipo: 'concluido',
+            titulo: `${nome} concluiu o ticket ${numero}`,
+            detalhe: `O ticket ${numero} foi concluído e finalizado com sucesso.`,
+            data: `Concluído em: ${formatarData(ticket.dataHora)}`,
+            dataHora: ticket.dataHora,
+          }
+        : {
+            id: ticket.idTicket,
+            funcionarioId: ticket.idUsuario,
+            tipo: 'atribuido',
+            titulo: `O ticket ${numero} foi atribuído a ${nome}`,
+            detalhe: `${nome} é responsável por este atendimento.`,
+            data: `Atribuído em: ${formatarData(ticket.dataHora)}`,
+            dataHora: ticket.dataHora,
+          };
+    })
+    .sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+}
 
 export default function Historico() {
 
-  // Estados
   const [selecionado, setSelecionado] = useState('todos');
 
   const [funcionarios, setFuncionarios] = useState([]);
@@ -21,29 +64,30 @@ export default function Historico() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
-  // Buscar funcionários
+  const [filtroTipo, setFiltroTipo] = useState('todos');
+  const [ordemData, setOrdemData] = useState('recentes');
+  const [menuAberto, setMenuAberto] = useState(null);
+
   async function buscarFuncionarios() {
     try {
-      const response = await api.get('/funcionarios');
-      setFuncionarios(response.data);
+      const response = await api.get('/Usuario');
+      setFuncionarios(montarFuncionarios(response.data));
     } catch (error) {
       console.error('Erro ao buscar funcionários:', error);
       setErro('Não foi possível carregar os funcionários.');
     }
   }
 
-  // Buscar histórico
   async function buscarHistorico() {
     try {
-      const response = await api.get('/historico');
-      setHistorico(response.data);
+      const response = await api.get('/Ticket');
+      setHistorico(montarHistorico(response.data));
     } catch (error) {
       console.error('Erro ao buscar histórico:', error);
       setErro('Não foi possível carregar o histórico.');
     }
   }
 
-  // Carregar dados ao abrir a tela
   useEffect(() => {
     async function carregarDados() {
       setCarregando(true);
@@ -52,12 +96,12 @@ export default function Historico() {
       try {
         const [responseFuncionarios, responseHistorico] =
           await Promise.all([
-            api.get('/funcionarios'),
-            api.get('/historico')
+            api.get('/Usuario'),
+            api.get('/Ticket')
           ]);
 
-        setFuncionarios(responseFuncionarios.data);
-        setHistorico(responseHistorico.data);
+        setFuncionarios(montarFuncionarios(responseFuncionarios.data));
+        setHistorico(montarHistorico(responseHistorico.data));
 
       } catch (error) {
         console.error('Erro ao carregar dados:', error);
@@ -70,18 +114,50 @@ export default function Historico() {
     carregarDados();
   }, []);
 
-  // Encontrar funcionário selecionado
   const funcionarioAtual = funcionarios.find(
     (func) => String(func.id) === String(selecionado)
   );
 
-  // Filtrar eventos
-  const eventos = selecionado === 'todos'
+  const eventosDoFuncionario = selecionado === 'todos'
     ? historico
     : historico.filter(
         (evento) =>
           String(evento.funcionarioId) === String(selecionado)
       );
+
+  const eventos = eventosDoFuncionario
+    .filter((evento) => filtroTipo === 'todos' || evento.tipo === filtroTipo)
+    .sort((a, b) =>
+      ordemData === 'recentes'
+        ? new Date(b.dataHora) - new Date(a.dataHora)
+        : new Date(a.dataHora) - new Date(b.dataHora)
+    );
+
+  const menuEstilo = {
+    position: 'absolute',
+    top: '110%',
+    right: 0,
+    zIndex: 10,
+    minWidth: 160,
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #CBD5E1',
+    borderRadius: 8,
+    boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+    overflow: 'hidden',
+  };
+
+  const opcaoEstilo = (ativa) => ({
+    display: 'block',
+    width: '100%',
+    padding: '10px 14px',
+    border: 'none',
+    textAlign: 'left',
+    fontSize: 13,
+    cursor: 'pointer',
+    color: '#0F1E36',
+    fontWeight: ativa ? '700' : '400',
+    backgroundColor: ativa ? '#E8F0FB' : '#FFFFFF',
+  });
 
   return (
     <div style={historicoStyles.container}>
@@ -100,7 +176,6 @@ export default function Historico() {
 
           <div style={historicoStyles.painel}>
 
-            {/* Lista de funcionários */}
             <section style={historicoStyles.colunaEsquerda}>
 
               <div
@@ -134,7 +209,15 @@ export default function Historico() {
                   onClick={() => setSelecionado(func.id)}
                 >
 
-                  <div style={historicoStyles.foto}></div>
+                  <div style={historicoStyles.foto}>
+                    {func.imagem && (
+                      <img
+                        src={`https://localhost:${apiPort}/imagens/${func.imagem}`}
+                        alt={func.nome}
+                        style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                      />
+                    )}
+                  </div>
 
                   <div>
                     <p style={historicoStyles.nome}>
@@ -152,7 +235,6 @@ export default function Historico() {
 
             </section>
 
-            {/* Histórico do funcionário */}
             <section style={historicoStyles.colunaDireita}>
 
               <div style={historicoStyles.topoDireita}>
@@ -189,19 +271,69 @@ export default function Historico() {
 
                 <div style={historicoStyles.botoes}>
 
-                  <button style={historicoStyles.botao}>
-                    Filtrar
-                  </button>
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      style={historicoStyles.botao}
+                      onClick={() => setMenuAberto(menuAberto === 'filtrar' ? null : 'filtrar')}
+                    >
+                      Filtrar
+                    </button>
 
-                  <button style={historicoStyles.botao}>
-                    Data
-                  </button>
+                    {menuAberto === 'filtrar' && (
+                      <div style={menuEstilo}>
+                        {[
+                          { valor: 'todos', rotulo: 'Todas as atividades' },
+                          { valor: 'atribuido', rotulo: 'Atribuídos' },
+                          { valor: 'concluido', rotulo: 'Concluídos' },
+                        ].map((opcao) => (
+                          <button
+                            key={opcao.valor}
+                            style={opcaoEstilo(filtroTipo === opcao.valor)}
+                            onClick={() => {
+                              setFiltroTipo(opcao.valor);
+                              setMenuAberto(null);
+                            }}
+                          >
+                            {opcao.rotulo}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      style={historicoStyles.botao}
+                      onClick={() => setMenuAberto(menuAberto === 'data' ? null : 'data')}
+                    >
+                      Data
+                    </button>
+
+                    {menuAberto === 'data' && (
+                      <div style={menuEstilo}>
+                        {[
+                          { valor: 'recentes', rotulo: 'Mais recentes' },
+                          { valor: 'antigas', rotulo: 'Mais antigas' },
+                        ].map((opcao) => (
+                          <button
+                            key={opcao.valor}
+                            style={opcaoEstilo(ordemData === opcao.valor)}
+                            onClick={() => {
+                              setOrdemData(opcao.valor);
+                              setMenuAberto(null);
+                            }}
+                          >
+                            {opcao.rotulo}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                 </div>
 
               </div>
 
-              {/* Lista de atividades */}
               <div style={historicoStyles.lista}>
 
                 {carregando ? (
