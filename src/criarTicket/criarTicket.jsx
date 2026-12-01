@@ -6,6 +6,8 @@ import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
 
+import { gerarPrioridadeTicket } from "../../services/IAServices.js";
+import { gerarDescricaoTicket } from "../../services/IAServices.js";
 import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 import { UsuarioContext } from "../context/UsuarioContext.jsx";
@@ -264,6 +266,14 @@ export default function CriarTicket() {
         return;
       }
 
+      //chamada da IA
+      const respostaIA = await gerarPrioridadeTicket({ descricao: descricao.trim() }, prioridades);
+      setIdPrioridade(respostaIA);
+
+      const respostaIAdescricao = await gerarDescricaoTicket({ descricao: descricao.trim() });
+      setDescricao(respostaIAdescricao);
+
+
       const formData = new FormData();
       formData.append("Nome", titulo.trim());
       formData.append("Descricao", descricao.trim());
@@ -281,6 +291,8 @@ export default function CriarTicket() {
 
       console.log("Ticket cadastrado:", response.data);
       alert("Ticket cadastrado com sucesso!");
+
+      
 
       setTitulo("");
       setDepartamento("");
