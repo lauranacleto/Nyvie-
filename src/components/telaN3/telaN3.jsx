@@ -2,6 +2,7 @@
 import Aside from "../aside/aside";
 import Header from "../header/header";
 import { TelaN3Styles } from "./telan3Styles";
+import { UsuarioContext } from "../../context/UsuarioContext";
 
 import icone from "../../assets/group.svg";
 import iconTicket from "../../assets/ticket.svg";
@@ -23,7 +24,7 @@ import {
     Wrench
 } from "lucide-react";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import api from "../../../services/services";
 
 export default function TelaN3() {
@@ -37,9 +38,11 @@ export default function TelaN3() {
     const [ticketResolvido, setTicketResolvido] = useState([]);
     const [dadosTickets, setDadosTickets] = useState([]);
 
+    const { usuario } = useContext(UsuarioContext);
+
     const getTickets = async () => {
         try {
-            const response = await api.get("/tickets");
+            const response = await api.get("/Ticket");
             const dados = await response.data
             setDadosTickets(dados);
         } catch (error) {
@@ -49,7 +52,7 @@ export default function TelaN3() {
 
     const getAtendentes = async () => {
         try {
-            const response = await api.get("/usuarios");
+            const response = await api.get("/Usuario");
             const dados = await response.data
             setListaAtendente(dados);
         } catch (error) {
@@ -57,24 +60,25 @@ export default function TelaN3() {
         }
     };
 
-    // const getTicketsResolvidos = async () => {
-    //     try {
-    //         const response = await api.get("/tickets", {
-    //             params: {
-    //                 "status": "Concluído"
-    //             }
+    const getTicketsResolvidos = async () => {
+        try {
+            const response = await api.get("/Ticket", {
+                params: {
+                    "status": "Concluído"
+                }
 
-    //         });
-    //         const dados = await response.data
-    //         setTicketResolvido(dados);
-    //     } catch (error) {
-    //         console.error("Erro ao buscar: ", error);
-    //     }
-    // }
+            });
+            const dados = await response.data
+            setTicketResolvido(dados);
+        } catch (error) {
+            console.error("Erro ao buscar: ", error);
+        }
+    }
 
     useEffect(() => {
         getAtendentes(),
-            getTickets()
+            getTickets(),
+            getTicketsResolvidos()
     }, []);
 
     const desempenhoAtendentes = listaAtendente.map((atendente) => {
@@ -167,7 +171,7 @@ export default function TelaN3() {
                                     <div style={TelaN3Styles.cText}>
 
                                         <h2 style={TelaN3Styles.saudacao}>
-                                            Olá, Lucas!
+                                            Olá, {usuario.nome || "Usuário"}!
                                         </h2>
 
                                         <p style={TelaN3Styles.text}>
