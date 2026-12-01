@@ -10,19 +10,12 @@ import api from "../../services/services";
 import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 
-async function buscarDepartamentos() {
-  try {
-    const response = await api.get("/departamentos");
-    return response.data;
-  } catch (error) {
-    console.log("Erro ao buscar departamentos:", error);
-    return [];
-  }
-}
+// Endereço do servidor
+const API_ORIGIN = api.defaults.baseURL.replace(/\/api\/?$/, "");
 
-// telefone
+// Formatar telefone
 function formatarTelefone(valor) {
-  const numeros = valor.replace(/\D/g, "").slice(0, 11);
+  const numeros = (valor || "").replace(/\D/g, "").slice(0, 11);
 
   if (numeros.length <= 2) return numeros;
 
@@ -37,174 +30,290 @@ function formatarTelefone(valor) {
   return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
 }
 
-// comprimir imagem 
-function converterImagem(arquivo) {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader();
+// Montar URL da imagem
+function montarUrlImagem(imagem) {
+  if (!imagem) return null;
 
-    leitor.onload = () => {
-      const foto = new Image();
+  if (/^https?:\/\//i.test(imagem)) {
+    return imagem;
+  }
 
-      foto.onload = () => {
-        const canvas = document.createElement("canvas");
+  return `${API_ORIGIN}/imagens/${encodeURIComponent(imagem)}`;
+}
 
-        let largura = foto.width;
-        let altura = foto.height;
-
-        // limitar o tamanho da imagem
-        if (largura > 600 || altura > 600) {
-          const proporcao = Math.min(600 / largura, 600 / altura);
-
-          largura = Math.round(largura * proporcao);
-          altura = Math.round(altura * proporcao);
-        }
-
-        canvas.width = largura;
-        canvas.height = altura;
-
-        const contexto = canvas.getContext("2d");
-
-        contexto.drawImage(foto, 0, 0, largura, altura);
-
-        let qualidade = 0.7;
-
-        let imagemBase64 = canvas.toDataURL("image/jpeg", qualidade);
-
-        while (imagemBase64.length > 75000 && qualidade > 0.2) {
-          qualidade -= 0.1;
-          imagemBase64 = canvas.toDataURL("image/jpeg", qualidade);
-        }
-
-        while (imagemBase64.length > 75000) {
-          largura = Math.round(largura * 0.8);
-          altura = Math.round(altura * 0.8);
-
-          canvas.width = largura;
-          canvas.height = altura;
-
-          contexto.drawImage(foto, 0, 0, largura, altura);
-
-          imagemBase64 = canvas.toDataURL("image/jpeg", 0.5);
-        }
-
-        resolve(imagemBase64);
-      };
-
-      foto.onerror = () => reject(new Error("Erro ao carregar imagem."));
-
-      foto.src = leitor.result;
-    };
-
-    leitor.onerror = () => reject(new Error("Erro ao ler imagem."));
-
-    leitor.readAsDataURL(arquivo);
-  });
+// Adicionar campos ao FormData
+function adicionarCampo(formData, campo, valor) {
+  if (valor !== null && valor !== undefined && valor !== "") {
+    formData.append(campo, String(valor));
+  }
 }
 
 export default function EditarTicket() {
+
   const { id } = useParams();
   const navigate = useNavigate();
 
   const inputArquivoRef = useRef(null);
 
+  // Dados do ticket
   const [titulo, setTitulo] = useState("");
-  const [departamento, setDepartamento] = useState("");
-  const [cliente, setCliente] = useState("");
-  const [telefone, setTelefone] = useState("");
+  const [idDepartamento, setIdDepartamento] = useState("");
+  const [idCliente, setIdCliente] = useState("");
   const [descricao, setDescricao] = useState("");
-  const [imagem, setImagem] = useState(null);
+
+  // Imagem
+  const [arquivo, setArquivo] = useState(null);
   const [previa, setPrevia] = useState(null);
 
+  // Cliente
+  const [cliente, setCliente] = useState("");
+  const [novoCliente, setNovoCliente] = useState("");
+  const [novoTelefone, setNovoTelefone] = useState("");
+
+  const [mostrarClientes, setMostrarClientes] = useState(false);
+  const [mostrarCadastroCliente, setMostrarCadastroCliente] = useState(false);
+
+  // Dados originais
+  const [ticketOriginal, setTicketOriginal] = useState(null);
+
+  // Listas
   const [departamentos, setDepartamentos] = useState([]);
+  const [clientes, setClientes] = useState([]);
+
+  // Estados da tela
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [cadastrandoCliente, setCadastrandoCliente] = useState(false);
+  const [erro, setErro] = useState(false);
 
   const s = editarTicketStyles;
 
-  // carregar ticket e departamentos
+  // Clientes filtrados pela pesquisa
+  const clientesFiltrados = clientes.filter((item) =>
+    item.nome?.toLowerCase().includes(cliente.toLowerCase())
+  );
+
+  // Cliente atualmente selecionado
+  const clienteAtual = clientes.find(
+    (c) => c.idCliente === idCliente
+  );
+
+  // Telefone do cliente selecionado
+  const idClienteOriginal =
+    ticketOriginal?.idCliente ||
+    ticketOriginal?.idClienteNavigation?.idCliente;
+
+  const telefoneAtual = clienteAtual?.telefone ||
+    (idCliente === idClienteOriginal
+      ? ticketOriginal?.idClienteNavigation?.telefone
+      : "");
+
+  // Carregar ticket, departamentos e clientes
   useEffect(() => {
+
     async function carregarDados() {
       try {
-        const response = await api.get(`/tickets/${id}`);
+        setCarregando(true);
+        setErro(false);
 
-        const dados = response.data;
+        const [resTicket, resDepartamentos, resClientes] =
+          await Promise.all([
+            api.get(`/Ticket/${id}`),
+            api.get("/Departamento"),
+            api.get("/Cliente"),
+          ]);
 
-        setTitulo(dados.titulo || "");
-        setDepartamento(dados.departamento || "");
-        setCliente(dados.cliente || "");
-        setTelefone(formatarTelefone(dados.telefone || ""));
+        const dados = resTicket.data;
+        const listaDepartamentos = resDepartamentos.data || [];
+        const listaClientes = resClientes.data || [];
+
+        setTicketOriginal(dados);
+
+        setDepartamentos(listaDepartamentos);
+        setClientes(listaClientes);
+
+        // Título e descrição
+        setTitulo(dados.nome || "");
         setDescricao(dados.descricao || "");
-        setPrevia(dados.imagem || null);
 
-        const respostaDepartamentos = await buscarDepartamentos();
+        // Departamento
+        setIdDepartamento(
+          dados.idDepartamento ||
+          dados.idDepartamentoNavigation?.idDepartamento ||
+          ""
+        );
 
-        setDepartamentos(respostaDepartamentos);
+        // Cliente
+        const clienteId =
+          dados.idCliente ||
+          dados.idClienteNavigation?.idCliente ||
+          "";
+
+        const clienteEncontrado = listaClientes.find(
+          (c) => c.idCliente === clienteId
+        );
+
+        setIdCliente(clienteId);
+
+        setCliente(
+          dados.idClienteNavigation?.nome ||
+          clienteEncontrado?.nome ||
+          ""
+        );
+
+        // Imagem original
+        if (dados.imagem) {
+          setPrevia(montarUrlImagem(dados.imagem));
+        }
 
       } catch (error) {
         console.error("Erro ao carregar ticket:", error);
-        alert("Não foi possível carregar o ticket.");
+        console.log("Resposta da API:", error.response?.data);
+        setErro(true);
       } finally {
         setCarregando(false);
       }
     }
 
     carregarDados();
+
   }, [id]);
 
-  // URL da imagem
+  // Liberar URL da imagem temporária
   useEffect(() => {
     return () => {
-      if (previa && previa.startsWith("blob:")) {
+      if (previa?.startsWith("blob:")) {
         URL.revokeObjectURL(previa);
       }
     };
   }, [previa]);
 
+  // Selecionar cliente existente
+  function selecionarCliente(item) {
+    setIdCliente(item.idCliente);
+    setCliente(item.nome);
+
+    setMostrarClientes(false);
+    setMostrarCadastroCliente(false);
+
+    setNovoCliente("");
+    setNovoTelefone("");
+  }
+
+  // Cadastrar novo cliente
+  async function cadastrarCliente() {
+
+    if (!novoCliente.trim()) {
+      alert("Informe o nome do cliente.");
+      return;
+    }
+
+    const telefoneNumeros = novoTelefone.replace(/\D/g, "");
+
+    if (telefoneNumeros.length < 10) {
+      alert("Informe um telefone válido.");
+      return;
+    }
+
+    try {
+      setCadastrandoCliente(true);
+
+      // Cadastrar cliente na API
+      const response = await api.post("/Cliente", {
+        nome: novoCliente.trim(),
+        telefone: telefoneNumeros
+      });
+
+      // Atualizar a lista de clientes
+      const resClientes = await api.get("/Cliente");
+
+      const listaAtualizada = Array.isArray(resClientes.data)
+        ? resClientes.data
+        : [];
+
+      setClientes(listaAtualizada);
+
+      // Tentar localizar o cliente cadastrado
+      const clienteCriado =
+        response.data?.idCliente
+          ? response.data
+          : listaAtualizada.find(
+              (c) =>
+                c.nome?.trim().toLowerCase() ===
+                  novoCliente.trim().toLowerCase() &&
+                c.telefone?.replace(/\D/g, "") === telefoneNumeros
+            );
+
+      if (!clienteCriado?.idCliente) {
+        alert(
+          "Cliente cadastrado, mas não foi possível identificá-lo na lista. Atualize a página e tente novamente."
+        );
+        return;
+      }
+
+      // Selecionar automaticamente o novo cliente
+      setIdCliente(clienteCriado.idCliente);
+      setCliente(clienteCriado.nome);
+
+      setNovoCliente("");
+      setNovoTelefone("");
+
+      setMostrarClientes(false);
+      setMostrarCadastroCliente(false);
+
+      alert("Cliente cadastrado com sucesso!");
+
+    } catch (error) {
+      console.error("Erro ao cadastrar cliente:", error);
+      console.log("Resposta da API:", error.response?.data);
+
+      alert("Não foi possível cadastrar o cliente.");
+
+    } finally {
+      setCadastrandoCliente(false);
+    }
+  }
+
   // Selecionar imagem
   function escolherImagem(e) {
-    const arquivo = e.target.files?.[0];
 
-    if (!arquivo) return;
+    const imagemSelecionada = e.target.files?.[0];
 
-    if (!arquivo.type.startsWith("image/")) {
+    if (!imagemSelecionada) return;
+
+    if (!imagemSelecionada.type.startsWith("image/")) {
       alert("Selecione uma imagem válida.");
       e.target.value = "";
       return;
     }
 
-    if (arquivo.size > 5 * 1024 * 1024) {
+    if (imagemSelecionada.size > 5 * 1024 * 1024) {
       alert("A imagem deve ter no máximo 5 MB.");
       e.target.value = "";
       return;
     }
 
-    setImagem(arquivo);
-    setPrevia(URL.createObjectURL(arquivo));
+    setArquivo(imagemSelecionada);
+    setPrevia(URL.createObjectURL(imagemSelecionada));
   }
 
-  // Salvar alterações
+  // Salvar alterações do ticket
   async function funcSalvar(e) {
-    e.preventDefault();
 
-    const numeroTelefone = telefone.replace(/\D/g, "");
+    e.preventDefault();
 
     if (!titulo.trim()) {
       alert("Digite o título do ticket.");
       return;
     }
 
-    if (!departamento) {
+    if (!idDepartamento) {
       alert("Selecione um departamento.");
       return;
     }
 
-    if (!cliente.trim()) {
-      alert("Informe o nome do cliente.");
-      return;
-    }
-
-    if (numeroTelefone.length < 10) {
-      alert("Informe um telefone válido.");
+    if (!idCliente) {
+      alert("Selecione ou cadastre um cliente válido.");
       return;
     }
 
@@ -214,31 +323,62 @@ export default function EditarTicket() {
     }
 
     try {
+
       setSalvando(true);
 
-      const dadosTicket = {
-        titulo: titulo.trim(),
-        departamento,
-        cliente: cliente.trim(),
-        telefone: numeroTelefone,
-        descricao: descricao.trim(),
-      };
+      const formData = new FormData();
 
-      if (imagem) {
-        dadosTicket.imagem = await converterImagem(imagem);
+      // Dados principais
+      formData.append("Nome", titulo.trim());
+      formData.append("Descricao", descricao.trim());
+
+      formData.append("IdCliente", idCliente);
+      formData.append("IdDepartamento", idDepartamento);
+
+      // Preservar responsável
+      adicionarCampo(
+        formData,
+        "IdUsuario",
+        ticketOriginal.idUsuario ||
+        ticketOriginal.idUsuarioNavigation?.idUsuario
+      );
+
+      // Preservar prioridade
+      adicionarCampo(
+        formData,
+        "IdPrioridade",
+        ticketOriginal.idPrioridade ||
+        ticketOriginal.idPrioridadeNavigation?.idPrioridade
+      );
+
+      // Preservar status
+      adicionarCampo(
+        formData,
+        "IdStatusTicket",
+        ticketOriginal.idStatusTicket ||
+        ticketOriginal.idStatusTicketNavigation?.idStatusTicket
+      );
+
+      // Enviar imagem somente se uma nova imagem foi escolhida
+      if (arquivo) {
+        formData.append("Imagem", arquivo);
       }
 
-      const response = await api.patch(`/tickets/${id}`, dadosTicket);
-
-      console.log("Ticket atualizado:", response.data);
+      // Atualizar ticket
+      await api.put(`/Ticket/${id}`, formData);
 
       alert("Ticket atualizado com sucesso!");
 
-      navigate(-1);
+      // Retornar aos detalhes
+      navigate(`/detalhes/${id}`, { replace: true });
 
     } catch (error) {
+
       console.error("Erro ao atualizar ticket:", error);
+      console.log("Resposta da API:", error.response?.data);
+
       alert("Não foi possível atualizar o ticket.");
+
     } finally {
       setSalvando(false);
     }
@@ -252,12 +392,23 @@ export default function EditarTicket() {
       <main style={s.container}>
 
         {carregando ? (
-          <h2 style={s.bannerTitulo}>Carregando ticket...</h2>
+
+          <h2 style={s.bannerTitulo}>
+            Carregando ticket...
+          </h2>
+
+        ) : erro ? (
+
+          <h2 style={s.bannerTitulo}>
+            Não foi possível carregar o ticket.
+          </h2>
+
         ) : (
 
           <>
-            {/* banner */}
+            {/* Banner */}
             <div style={s.banner}>
+
               <img
                 src={iconeTicket}
                 alt=""
@@ -267,25 +418,30 @@ export default function EditarTicket() {
               <h1 style={s.bannerTitulo}>
                 Editar Ticket
               </h1>
+
             </div>
 
             <form style={s.card} onSubmit={funcSalvar}>
 
               <div style={s.topo}>
 
-                {/* imagem */}
+                {/* Imagem */}
                 <div style={s.fotoWrapper}>
 
                   {previa ? (
+
                     <img
                       src={previa}
                       alt="Foto do problema"
                       style={s.foto}
                     />
+
                   ) : (
+
                     <div style={s.fotoVazia}>
                       Adicione uma foto do problema
                     </div>
+
                   )}
 
                   <button
@@ -308,12 +464,15 @@ export default function EditarTicket() {
                     style={s.inputArquivo}
                     onChange={escolherImagem}
                   />
+
                 </div>
 
-                {/* campos */}
+                {/* Campos */}
                 <div style={s.campos}>
 
+                  {/* Título */}
                   <div style={s.campoContainer}>
+
                     <label htmlFor="titulo" style={s.label}>
                       Título:
                     </label>
@@ -321,14 +480,18 @@ export default function EditarTicket() {
                     <input
                       id="titulo"
                       type="text"
+                      maxLength={150}
                       placeholder="Digite o título do ticket"
                       style={s.input}
                       value={titulo}
                       onChange={(e) => setTitulo(e.target.value)}
                     />
+
                   </div>
 
+                  {/* Departamento */}
                   <div style={s.campoContainer}>
+
                     <label htmlFor="departamento" style={s.label}>
                       Departamento:
                     </label>
@@ -336,24 +499,37 @@ export default function EditarTicket() {
                     <select
                       id="departamento"
                       style={s.input}
-                      value={departamento}
-                      onChange={(e) => setDepartamento(e.target.value)}
+                      value={idDepartamento}
+                      onChange={(e) => setIdDepartamento(e.target.value)}
                     >
                       <option value="">
                         Selecione o departamento
                       </option>
 
                       {departamentos.map((d) => (
-                        <option key={d.id} value={d.id}>
+                        <option
+                          key={d.idDepartamento}
+                          value={d.idDepartamento}
+                        >
                           {d.nome}
                         </option>
                       ))}
+
                     </select>
+
                   </div>
 
+                  {/* Cliente e telefone */}
                   <div style={s.linhaCampos}>
 
-                    <div style={s.campoCliente}>
+                    {/* Campo de cliente */}
+                    <div
+                      style={{
+                        ...s.campoCliente,
+                        position: "relative"
+                      }}
+                    >
+
                       <label htmlFor="cliente" style={s.label}>
                         Cliente:
                       </label>
@@ -361,14 +537,261 @@ export default function EditarTicket() {
                       <input
                         id="cliente"
                         type="text"
-                        placeholder="Digite o nome do cliente"
+                        placeholder="Pesquise o cliente"
                         style={s.input}
                         value={cliente}
-                        onChange={(e) => setCliente(e.target.value)}
+                        onChange={(e) => {
+
+                          const valor = e.target.value;
+
+                          setCliente(valor);
+                          setIdCliente("");
+
+                          setMostrarCadastroCliente(false);
+                          setMostrarClientes(valor.trim().length > 0);
+
+                          setNovoCliente(valor);
+
+                        }}
+                        onFocus={() => {
+
+                          if (cliente.trim().length > 0) {
+                            setMostrarClientes(true);
+                          }
+
+                        }}
                       />
+
+                      {/* Sugestões de clientes */}
+                      {mostrarClientes &&
+                        cliente.trim().length > 0 &&
+                        !mostrarCadastroCliente && (
+
+                        <div style={{
+                          position: "absolute",
+                          top: "100%",
+                          left: 0,
+                          width: "100%",
+                          backgroundColor: "#FFFFFF",
+                          border: "1px solid #D6E8FA",
+                          borderRadius: "6px",
+                          zIndex: 10,
+                          maxHeight: "180px",
+                          overflowY: "auto",
+                          boxSizing: "border-box",
+                          boxShadow: "0 3px 8px rgba(0,0,0,0.08)"
+                        }}>
+
+                          {clientesFiltrados.map((item) => (
+
+                            <div
+                              key={item.idCliente}
+                              onClick={() => selecionarCliente(item)}
+                              style={{
+                                padding: "11px 12px",
+                                cursor: "pointer",
+                                borderBottom: "1px solid #EEEEEE"
+                              }}
+                            >
+                              {item.nome}
+                            </div>
+
+                          ))}
+
+                          {/* Nenhum cliente encontrado */}
+                          {clientesFiltrados.length === 0 && (
+
+                            <>
+                              <div style={{
+                                padding: "10px 12px",
+                                color: "#777777",
+                                fontSize: "13px"
+                              }}>
+                                Nenhum cliente encontrado.
+                              </div>
+
+                              <div
+                                onClick={() => {
+
+                                  setNovoCliente(cliente.trim());
+                                  setMostrarClientes(false);
+                                  setMostrarCadastroCliente(true);
+
+                                }}
+                                style={{
+                                  padding: "11px 12px",
+                                  cursor: "pointer",
+                                  color: "#245B91",
+                                  fontSize: "13px",
+                                  fontWeight: "600",
+                                  borderTop: "1px solid #EEEEEE"
+                                }}
+                              >
+                                + Cadastrar "{cliente.trim()}" como novo cliente
+                              </div>
+                            </>
+
+                          )}
+
+                        </div>
+
+                      )}
+
+                      {/* Mini tela de cadastro de cliente */}
+                      {mostrarCadastroCliente &&
+                        cliente.trim().length > 0 &&
+                        clientesFiltrados.length === 0 && (
+
+                        <div style={{
+                          position: "absolute",
+                          top: "calc(100% + 6px)",
+                          left: 0,
+                          width: "100%",
+                          backgroundColor: "#FFFFFF",
+                          padding: "16px",
+                          border: "1px solid #D6E8FA",
+                          borderRadius: "8px",
+                          zIndex: 20,
+                          boxSizing: "border-box",
+                          boxShadow: "0 5px 16px rgba(11, 27, 56, 0.12)"
+                        }}>
+
+                          <div style={{
+                            borderBottom: "1px solid #E8EEF5",
+                            paddingBottom: "10px",
+                            marginBottom: "13px"
+                          }}>
+
+                            <h4 style={{
+                              margin: 0,
+                              color: "#1D68BE",
+                              fontSize: "15px",
+                              fontWeight: "600"
+                            }}>
+                              Cadastrar novo cliente
+                            </h4>
+
+                            <span style={{
+                              fontSize: "12px",
+                              color: "#233D6A"
+                            }}>
+                              Preencha os dados para continuar
+                            </span>
+
+                          </div>
+
+                          {/* Nome */}
+                          <div style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "6px",
+                            marginBottom: "12px"
+                          }}>
+
+                            <label style={{
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              color: "#34445A"
+                            }}>
+                              Nome
+                            </label>
+
+                            <input
+                              type="text"
+                              style={{
+                                ...s.input,
+                                width: "100%",
+                                height: "36px",
+                                fontSize: "13px",
+                                boxSizing: "border-box",
+                                border: "1px solid #D5DFEA",
+                                borderRadius: "5px",
+                                padding: "0 10px"
+                              }}
+                              placeholder="Nome do cliente"
+                              value={novoCliente}
+                              onChange={(e) => setNovoCliente(e.target.value)}
+                            />
+
+                          </div>
+
+                          {/* Telefone */}
+                          <div style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "6px"
+                          }}>
+
+                            <label style={{
+                              fontSize: "12px",
+                              fontWeight: "600",
+                              color: "#34445A"
+                            }}>
+                              Telefone
+                            </label>
+
+                            <input
+                              type="tel"
+                              style={{
+                                ...s.input,
+                                width: "100%",
+                                height: "36px",
+                                fontSize: "13px",
+                                boxSizing: "border-box",
+                                border: "1px solid #D5DFEA",
+                                borderRadius: "5px",
+                                padding: "0 10px"
+                              }}
+                              placeholder="(11) 99999-9999"
+                              value={novoTelefone}
+                              onChange={(e) =>
+                                setNovoTelefone(formatarTelefone(e.target.value))
+                              }
+                            />
+
+                          </div>
+
+                          {/* Botão cadastrar */}
+                          <div style={{
+                            display: "flex",
+                            justifyContent: "flex-end",
+                            alignItems: "center",
+                            gap: "10px",
+                            marginTop: "16px",
+                            paddingTop: "11px",
+                            borderTop: "1px solid #E8EEF5"
+                          }}>
+
+                            <button
+                              type="button"
+                              onClick={cadastrarCliente}
+                              disabled={cadastrandoCliente}
+                              style={{
+                                backgroundColor: "#1D68BE",
+                                border: "none",
+                                borderRadius: "5px",
+                                color: "#FFFFFF",
+                                fontSize: "12px",
+                                fontWeight: "600",
+                                cursor: cadastrandoCliente ? "not-allowed" : "pointer",
+                                padding: "8px 15px",
+                                opacity: cadastrandoCliente ? 0.7 : 1
+                              }}
+                            >
+                              {cadastrandoCliente ? "Cadastrando..." : "Cadastrar"}
+                            </button>
+
+                          </div>
+
+                        </div>
+
+                      )}
+
                     </div>
 
+                    {/* Telefone do cliente selecionado */}
                     <div style={s.campoTelefone}>
+
                       <label htmlFor="telefone" style={s.labelMenor}>
                         Telefone:
                       </label>
@@ -376,27 +799,34 @@ export default function EditarTicket() {
                       <input
                         id="telefone"
                         type="tel"
-                        placeholder="(11) 99999-9999"
+                        readOnly
+                        placeholder="Telefone do cliente"
                         style={s.input}
-                        value={telefone}
-                        onChange={(e) =>
-                          setTelefone(formatarTelefone(e.target.value))
-                        }
+                        value={formatarTelefone(telefoneAtual)}
                       />
+
                     </div>
 
                   </div>
+
                 </div>
+
               </div>
 
-              {/* descrição */}
+              {/* Descrição */}
               <div style={s.descricaoContainer}>
+
                 <div style={s.descricaoBox}>
-                  <label htmlFor="descricao" style={s.descricaoCabecalho}>
+
+                  <label
+                    htmlFor="descricao"
+                    style={s.descricaoCabecalho}
+                  >
                     Descrição
                   </label>
 
                   <div style={s.descricaoCorpo}>
+
                     <textarea
                       id="descricao"
                       style={s.textarea}
@@ -413,12 +843,17 @@ export default function EditarTicket() {
                     >
                       {salvando ? "Salvando..." : "Salvar alterações"}
                     </button>
+
                   </div>
+
                 </div>
+
               </div>
 
             </form>
+
           </>
+
         )}
 
       </main>
