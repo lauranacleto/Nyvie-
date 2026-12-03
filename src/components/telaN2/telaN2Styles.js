@@ -212,11 +212,32 @@ export const TelaN2Styles = {
         whiteSpace: "nowrap",
     },
 
-    cardValue: {
+    cardValueT: {
         fontSize: "34px",
         fontWeight: "700",
         margin: 0,
         color: "#05193D",
+        lineHeight: "38px",
+    },
+    cardValueD: {
+        fontSize: "34px",
+        fontWeight: "700",
+        margin: 0,
+        color: "#026C60",
+        lineHeight: "38px",
+    },
+    cardValueF: {
+        fontSize: "34px",
+        fontWeight: "700",
+        margin: 0,
+        color: "#AF0025",
+        lineHeight: "38px",
+    },
+    cardValueR: {
+        fontSize: "34px",
+        fontWeight: "700",
+        margin: 0,
+        color: "#C9A801",
         lineHeight: "38px",
     },
 
