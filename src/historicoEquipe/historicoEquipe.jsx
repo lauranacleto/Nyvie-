@@ -170,9 +170,13 @@ export default function Historico() {
 
         <main style={historicoStyles.content}>
 
+<<<<<<< HEAD
           <h2 style={historicoStyles.pageTitle}>
              Histórico da equipe
           </h2>
+=======
+         
+>>>>>>> tti
 
           <div style={historicoStyles.painel}>
 
