@@ -5,8 +5,8 @@ import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 import exi from "../assets/exi.svg";
 import { useEffect, useState } from "react";
-import api from "../../services/services";
-import { gerarResumo } from "../../services/IAServices";
+import api from "../../services/services.js";
+import { gerarResumo } from "../../services/IAServices.js";
 import "../telaOverview/Carregamento.css";
 
 const estiloPrioridade = (nome = "") => {
