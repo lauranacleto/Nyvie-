@@ -302,7 +302,7 @@ export default function CriarTicket() {
         cancelButtonText: "Cancelar",
         confirmButtonColor: "#3085d6",
         cancelButtonColor: "#d33",
-    inputValidator: (value) => {
+        inputValidator: (value) => {
           if (!value) {
             return "Selecione uma prioridade.";
           }
@@ -388,6 +388,8 @@ export default function CriarTicket() {
           idTicket: idTicketCriado,
 
           idUsuario: usuario.jti,
+
+          tipo: "Criar",   // <-- ADICIONE ESTA LINHA
 
           descricao: `O ticket "${titulo.trim()}" foi criado com sucesso.`
 
