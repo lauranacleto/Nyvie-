@@ -7,6 +7,8 @@ import { jwtDecode } from "jwt-decode";
 import logo from "../assets/logo.svg";
 import api from "../../services/services";
 
+
+
 export default function LoginUsuario() {
 
   const navigate = useNavigate();
@@ -18,6 +20,7 @@ export default function LoginUsuario() {
   useEffect(() => {
     checarToken(token);
 }, []);
+
 
   const checarToken = (tokenRecebido) => {
     if (!tokenRecebido) {

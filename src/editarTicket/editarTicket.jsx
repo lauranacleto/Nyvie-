@@ -381,15 +381,14 @@ export default function EditarTicket() {
 
         idUsuario: idUsuarioResponsavel,
 
+        tipo: "Editar",   // <-- ADICIONE ESTA LINHA
+
         descricao: `O ticket "${titulo.trim()}" foi atualizado.`
 
       });
 
-      alert("Ticket atualizado com sucesso!");
-
-
-      alert("Ticket atualizado com sucesso!");
-
+      // alert("Ticket atualizado com sucesso!");
+      
       // Retornar aos detalhes
       navigate(`/detalhes/${id}`, { replace: true });
 

@@ -6,7 +6,7 @@ import Login from './login/login';
 import Cadastro from './cadastro/cadastro';
 import EditarPerfil from './editarPerfil/editarPerfil';
 import HistoricoTicket from './historicoTicket/historicoTicket.jsx';
-import HistoricoRecorrentes from './historicoRecorrentes/historicoRecorrentes';
+import HistoricoRecorrentes from './historicoRecorrentes/HistoricoRecorrentes.jsx';
 import Detalhes from './detalhes/detalhes.jsx';
 import Overview from './telaOverview/TelaOverview.jsx';
 import HistoricoEquipe from './historicoEquipe/historicoEquipe.jsx';
