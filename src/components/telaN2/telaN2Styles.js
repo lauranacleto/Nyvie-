@@ -100,7 +100,7 @@ export const TelaN2Styles = {
         gap: "12px",
         padding: "0 14px",
         boxSizing: "border-box",
-        color: "#17449B",
+        color: "#05193D",
         position: "relative",
     },
 

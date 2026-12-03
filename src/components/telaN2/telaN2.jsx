@@ -12,6 +12,9 @@ import {
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useContext } from "react";
+import { UsuarioContext } from "../../context/UsuarioContext";
+
 import icone from "../../assets/group.svg";
 import iconTicket from "../../assets/ticket.svg";
 import iconTicketDS from "../../assets/check.svg";
@@ -25,6 +28,7 @@ import ferramenta from "../../assets/ferramenta.svg";
 import api from "../../../services/services";
 
 import HistoricoRecorrentes from "../../historicoRecorrentes/HistoricoRecorrentes";
+import { jwtDecode } from "jwt-decode";
 
 const corPrioridade = (nome = "") => {
     const p = nome.toLowerCase();
@@ -59,6 +63,12 @@ export default function TelaN2() {
     const [erro, setErro] = useState("");
 
     const [mostrarHistorico, setMostrarHistorico] = useState(false);
+
+    const { token } = useContext(UsuarioContext);
+
+    const usuarioNome = token ? jwtDecode(token) : null;
+
+    console.log("Dados do usuário:", usuarioNome);
 
     const getTickets = async () => {
         try {
@@ -336,7 +346,12 @@ export default function TelaN2() {
 
                                     <div style={TelaN2Styles.cText}>
                                         <h2 style={TelaN2Styles.saudacao}>
-                                            Olá, Lucas!
+                                            Olá, {
+                                                usuarioNome?.nome ||
+                                                usuarioNome?.Nome ||
+                                                usuarioNome?.name ||
+                                                "Usuário"
+                                            }!
                                         </h2>
 
                                         <p style={TelaN2Styles.text}>
