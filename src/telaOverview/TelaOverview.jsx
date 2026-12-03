@@ -305,7 +305,7 @@ export default function Overview() {
                             </div>
                             <div>
                                 <h2 style={layout.bannerTitulo}>
-                                    Bom dia, Lorenzo!
+                                    Bom dia, {usuario?.nome}!
                                 </h2>
                                 <p style={layout.bannerTexto}>
                                     Você tem {todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length} tickets em adoção
