@@ -447,7 +447,7 @@ export default function TelaN2() {
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
                                                 <p style={TelaN2Styles.cardTitle}>TOTAL DE TICKETS</p>
-                                                <h3 style={TelaN2Styles.cardValue}>{totalTickets}</h3>
+                                                <h3 style={TelaN2Styles.cardValueT}>{totalTickets}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
@@ -467,7 +467,7 @@ export default function TelaN2() {
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
                                                 <p style={TelaN2Styles.cardTitle}>DENTRO DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValue}>{porcentagemSLA}%</h3>
+                                                <h3 style={TelaN2Styles.cardValueD}>{porcentagemSLA}%</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
@@ -487,7 +487,7 @@ export default function TelaN2() {
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
                                                 <p style={TelaN2Styles.cardTitle}>FORA DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValue}>{foraSLA}</h3>
+                                                <h3 style={TelaN2Styles.cardValueF}>{foraSLA}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
@@ -507,7 +507,7 @@ export default function TelaN2() {
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
                                                 <p style={TelaN2Styles.cardTitle}>RECORRENTES</p>
-                                                <h3 style={TelaN2Styles.cardValue}>{totalRecorrentes}</h3>
+                                                <h3 style={TelaN2Styles.cardValueR}>{totalRecorrentes}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
