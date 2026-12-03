@@ -1,19 +1,126 @@
 
 import logo from '../assets/logo.svg';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import profile from '../assets/profile.svg';
 import { editarPerfilStyles } from './editarPerfilStyles';
 import Aside from '../components/aside/aside';
+import api, { apiPort } from '../../services/services';
+import { jwtDecode } from 'jwt-decode';
 
 export default function EditarPerfil() {
 
     const [fotoPerfil, setFotoPerfil] = useState(profile);
+
+    const [usuario, setUsuario] = useState(null);
+    const [nome, setNome] = useState('');
+    const [email, setEmail] = useState('');
+    const [telefone, setTelefone] = useState('');
+    const [departamento, setDepartamento] = useState('');
+    const [arquivoFoto, setArquivoFoto] = useState(null);
+    const [salvando, setSalvando] = useState(false);
+
+    function pegarIdUsuario() {
+        try {
+            return jwtDecode(localStorage.getItem('token')).jti;
+        } catch {
+            return null;
+        }
+    }
+
+    async function buscarUsuario() {
+        const idUsuario = pegarIdUsuario();
+
+        if (!idUsuario) throw new Error('sem-login');
+
+        const response = await api.get(`/Usuario/${idUsuario}`);
+        const u = response.data;
+
+        if (!u) return null;
+
+        return {
+            id: u.idUsuario,
+            nome: u.nome ?? '',
+            email: u.email ?? '',
+            telefone: u.telefone ?? '',
+            departamento: u.idDepartamentoNavigation?.nome ?? '',
+            foto: u.imagem
+                ? `https://localhost:${apiPort}/imagens/${u.imagem}`
+                : profile,
+        };
+    }
+
+    function preencherCampos(dados) {
+        setNome(dados.nome);
+        setEmail(dados.email);
+        setTelefone(dados.telefone);
+        setDepartamento(dados.departamento);
+        setFotoPerfil(dados.foto);
+        setArquivoFoto(null);
+    }
+
+    useEffect(() => {
+        async function carregar() {
+            try {
+                const dados = await buscarUsuario();
+
+                if (!dados) return;
+
+                setUsuario(dados);
+                preencherCampos(dados);
+            } catch (error) {
+                console.error('Erro ao carregar perfil:', error);
+                alert('Não foi possível carregar os dados do perfil. ');
+            }
+        }
+
+        carregar();
+    }, []);
+
+    function cancelar() {
+        if (usuario) preencherCampos(usuario);
+    }
+
+    
+    async function salvar() {
+        if (!usuario) return;
+
+        if (!nome.trim() || !email.trim()) {
+            alert('Nome e e-mail são obrigatórios.');
+            return;
+        }
+
+        try {
+            setSalvando(true);
+
+            const formData = new FormData();
+            formData.append('Nome', nome.trim());
+            formData.append('Email', email.trim());
+            formData.append('Telefone', telefone.trim());
+
+            if (arquivoFoto) {
+                formData.append('Imagem', arquivoFoto);
+            }
+
+            await api.put(`/Usuario/${usuario.id}`, formData);
+
+            const salvo = await buscarUsuario();
+            setUsuario(salvo);
+            preencherCampos(salvo);
+
+            alert('Perfil atualizado com sucesso!');
+        } catch (error) {
+            console.error('Erro ao salvar perfil:', error);
+        } finally {
+            setSalvando(false);
+        }
+    }
 
     function alterarFoto(event) {
         const arquivo = event.target.files[0];
 
         if (arquivo) {
             setFotoPerfil(URL.createObjectURL(arquivo));
+            setArquivoFoto(arquivo);
         }
     }
 
@@ -44,11 +151,11 @@ export default function EditarPerfil() {
                         />
 
                         <h3 style={editarPerfilStyles.nome}>
-                            Lorenzo Mangile
+                            {usuario?.nome}
                         </h3>
 
                         <p style={editarPerfilStyles.email}>
-                            l.mangile@gmail.com
+                            {usuario?.email}
                         </p>
 
                         <div style={editarPerfilStyles.campoContainer}>
@@ -57,6 +164,8 @@ export default function EditarPerfil() {
                             </label>
                             <input
                                 id="telefone"
+                                value={telefone}
+                                onChange={(e) => setTelefone(e.target.value)}
                                 type="tel"
                                 placeholder="Digite o seu número"
                                 style={editarPerfilStyles.input}
@@ -70,6 +179,8 @@ export default function EditarPerfil() {
                             </label>
                             <input
                                 id="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 type="email"
                                 placeholder="Digite o seu e-mail"
                                 style={editarPerfilStyles.input}
@@ -83,6 +194,8 @@ export default function EditarPerfil() {
                             </label>
                             <input
                                 id="departamento"
+                                value={departamento}
+                                readOnly
                                 type="text"
                                 placeholder="Digite o seu departamento"
                                 style={editarPerfilStyles.input}
@@ -138,6 +251,8 @@ export default function EditarPerfil() {
                                         </label>
                                         <input
                                             id="nome"
+                                            value={nome}
+                                            onChange={(e) => setNome(e.target.value)}
                                             type="text"
                                             placeholder="Digite seu nome"
                                             style={editarPerfilStyles.input}
@@ -151,6 +266,8 @@ export default function EditarPerfil() {
                                         </label>
                                         <input
                                             id="emailPerfil"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
                                             type="email"
                                             placeholder="Digite seu e-mail"
                                             style={editarPerfilStyles.input}
@@ -164,6 +281,8 @@ export default function EditarPerfil() {
                                         </label>
                                         <input
                                             id="telefonePerfil"
+                                            value={telefone}
+                                            onChange={(e) => setTelefone(e.target.value)}
                                             type="tel"
                                             placeholder="Digite seu número"
                                             style={editarPerfilStyles.input}
@@ -177,6 +296,8 @@ export default function EditarPerfil() {
                                         </label>
                                         <input
                                             id="departamentoPerfil"
+                                            value={departamento}
+                                            readOnly
                                             type="text"
                                             placeholder="Digite seu departamento"
                                             style={editarPerfilStyles.input}
@@ -192,6 +313,7 @@ export default function EditarPerfil() {
                             <button
                                 type="button"
                                 style={editarPerfilStyles.botaoCancelar}
+                                onClick={cancelar}
                             >
                                 Cancelar
                             </button>
@@ -199,6 +321,8 @@ export default function EditarPerfil() {
                             <button
                                 type="button"
                                 style={editarPerfilStyles.botaoSalvar}
+                                onClick={salvar}
+                                disabled={salvando}
                             >
                                 Salvar
                             </button>
