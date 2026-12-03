@@ -16,18 +16,19 @@ import api from "../../../services/services.js";
 const aside = () => {
 
     const { setToken, token } = useContext(UsuarioContext);
-    const usuario = jwtDecode(token)
+const usuario = jwtDecode(token);
+const [cargo, setCargo] = useState("");
 
-    const funcGet = async() => {
-        try{
-            const respostaAPI = await api.get(`/Usuario/${usuario.jti}`)
-            await respostaAPI.data
-        }
-        catch(error)
-        {
-            console.log(`Erro ao chamar API: ${error}`)
-        }
+    const funcGet = async () => {
+    try {
+        const respostaAPI = await api.get(`/Usuario/${usuario.jti}`);
+
+        setCargo(respostaAPI.data.idCargoNavigation.nome);
+
+    } catch (error) {
+        console.log(`Erro ao chamar API: ${error}`);
     }
+};
 
     const sair = () => {
         localStorage.removeItem("token");
@@ -56,19 +57,17 @@ const aside = () => {
                 <Link to="/historicoEquipe" style={styles.iconeMenu}>
                     <img src={history} alt="Histórico" style={{ width: 24, height: 24 }} />
                 </Link>
-                { 
-                usuario.idCargo === "Gerente" || usuario.idCargo === "admin" ? (
-               
-                <Link to="/cadastro" style={styles.iconeMenu}>
-                    <img src={createProfile} alt="Criar Perfil" style={{ width: 24, height: 24 }} />
-                </Link>
-                ) 
-                : 
-                (
-                <>
-                </>
-                )
-                }
+                            {
+                            cargo === "Gerente" || cargo === "Supervisor" ? (
+                                <Link to="/cadastro" style={styles.iconeMenu}>
+                                    <img
+                                        src={createProfile}
+                                        alt="Criar Perfil"
+                                        style={{ width: 24, height: 24 }}
+                                    />
+                                </Link>
+                            ) : null
+                        }
             </div>
 
             <span style={styles.menuSair} onClick={sair}>
