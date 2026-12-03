@@ -31,7 +31,7 @@ const Header = () => {
             };
         }
 
-        if (texto.includes("atrib") || texto.includes("enviado")) {
+        if (texto.includes("atrib") || texto.includes("enviado") || texto.includes("adot")) {
             return {
                 icone: iconMensagem,
             
