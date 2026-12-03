@@ -7,7 +7,7 @@ import { jwtDecode } from "jwt-decode";
 import logo from "../assets/logo.svg";
 import api from "../../services/services";
 
-
+localStorage.setItem("token", "");
 
 export default function LoginUsuario() {
 

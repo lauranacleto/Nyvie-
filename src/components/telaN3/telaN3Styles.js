@@ -10,51 +10,55 @@ export const TelaN3Styles = {
     },
 
     containerFundo: {
-        width: '100%',
-        alignItems: 'center',
+        width: "100%",
+        alignItems: "center",
         display: "flex",
         flexDirection: "column",
-        margin: '0 auto',
+        margin: "0 auto",
     },
+
     container: {
         width: "100%",
-        // backgroundColor: "#F0F7FE",
-        // borderBottom: "2px solid #DCECFD",
-
+        backgroundColor: "transparent",
+        borderBottom: "none",
         display: "flex",
         justifyContent: "center",
-
-        paddingBottom: "50px"
+        paddingBottom: "10px"
     },
+
     banner: {
         display: "flex",
         flexDirection: "column",
         width: "80%"
     },
+
     group: {
         display: "flex",
         alignItems: "center",
         gap: "20px",
-        marginTop: "40px",
+        marginTop: "32px",
+        paddingBottom: "24px",
+        borderBottom: "1px solid #C6D8EC",
     },
 
     iconBox: {
-        width: "92px",
-        height: "92px",
-        backgroundColor: "#DCECFD",
-        border: "1px solid #4B9DF4",
+        width: "82px",
+        height: "76px",
+        backgroundColor: "transparent",
+        border: "none",
+        borderRight: "1px solid #C6D8EC",
+        paddingRight: "20px",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: "12px",
+        borderRadius: 0,
         flexShrink: 0
     },
 
     imgG: {
-        width: "65px",
-        height: "65px",
+        width: "68px",
+        height: "68px",
         objectFit: "contain",
-        alignItems: "start"
     },
 
     cText: {
@@ -64,24 +68,26 @@ export const TelaN3Styles = {
     },
 
     saudacao: {
-        fontSize: "30px",
+        fontSize: "28px",
         fontWeight: "700",
         margin: "0 0 2px",
         color: "#0A1934"
     },
 
     text: {
-        fontSize: "24px",
+        fontSize: "21px",
         margin: 0,
         color: "#0A1934"
     },
+
     filtros: {
         display: "flex",
         gap: "27px",
-        marginTop: "40px",
+        marginTop: "24px",
         flexWrap: "wrap",
-
+        justifyContent: "space-between"
     },
+
     filtro: {
         width: "23%",
         height: "45px",
@@ -95,7 +101,6 @@ export const TelaN3Styles = {
         boxSizing: "border-box",
         color: "#05193D",
         position: "relative",
-
     },
 
     filtroTexto: {
@@ -116,6 +121,7 @@ export const TelaN3Styles = {
         cursor: "pointer",
         zIndex: 1
     },
+
     areaIndicadores: {
         display: "flex",
         width: "80%",
@@ -123,8 +129,8 @@ export const TelaN3Styles = {
         margin: "12px auto 0",
         alignItems: "stretch",
         boxSizing: "border-box",
-
     },
+
     dados: {
         display: "grid",
         gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -138,6 +144,7 @@ export const TelaN3Styles = {
         marginTop: 0,
         alignContent: "start",
     },
+
     quadroTaxa: {
         flex: 1,
         minWidth: 0,
@@ -152,7 +159,7 @@ export const TelaN3Styles = {
         flexDirection: "column",
     },
 
-    //Total Tickets
+    // Total Tickets
     dadosTt: {
         width: "100%",
         height: "125px",
@@ -172,30 +179,30 @@ export const TelaN3Styles = {
         color: "#05193D",
         paddingTop: "5px",
         paddingLeft: "5px"
-
     },
+
     h3SecTt: {
         fontSize: "38px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D",
-
     },
+
     pDSecTt: {
         fontSize: "14px",
         fontWeight: "bold",
         color: "#05193D",
         paddingTop: "5px"
-
     },
+
     iconT: {
         display: "flex",
         padding: "1px",
         alignItems: "center",
         gap: "10px",
         marginTop: "3px"
-
     },
+
     setaTt: {
         display: "flex",
         alignItems: "center",
@@ -204,8 +211,7 @@ export const TelaN3Styles = {
         padding: "5px"
     },
 
-    //Dentro do SLA
-
+    // Dentro do SLA
     dadosDSla: {
         width: "100%",
         height: "125px",
@@ -226,20 +232,21 @@ export const TelaN3Styles = {
         paddingTop: "5px",
         paddingLeft: "5px"
     },
+
     h3SecDSla: {
         fontSize: "30px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D"
     },
+
     pDSecDSla: {
         fontSize: "14px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D",
-
-
     },
+
     iconDS: {
         display: "flex",
         padding: "1px",
@@ -253,11 +260,9 @@ export const TelaN3Styles = {
         alignItems: "center",
         justifyContent: "center",
         marginTop: "10px"
-
-
     },
 
-    //Fora do SLA
+    // Fora do SLA
     dadosFSla: {
         width: "100%",
         height: "125px",
@@ -269,6 +274,7 @@ export const TelaN3Styles = {
         overflow: "hidden",
         gridArea: "fora",
     },
+
     pSecFSla: {
         fontSize: "22px",
         fontWeight: "bold",
@@ -277,12 +283,14 @@ export const TelaN3Styles = {
         paddingTop: "5px",
         paddingLeft: "5px"
     },
+
     h3SecFSla: {
         fontSize: "30px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D"
     },
+
     pDSecFSla: {
         fontSize: "14px",
         fontWeight: "bold",
@@ -290,13 +298,13 @@ export const TelaN3Styles = {
         color: "#05193D",
         paddingTop: "5px"
     },
+
     iconTFS: {
         display: "flex",
         padding: "1px",
         alignItems: "center",
         gap: "10px",
         marginTop: "3px"
-
     },
 
     setaPFS: {
@@ -306,8 +314,7 @@ export const TelaN3Styles = {
         marginTop: "5px"
     },
 
-
-    //Tickets recorrentes
+    // Tickets recorrentes
     dadosTR: {
         width: "100%",
         height: "125px",
@@ -319,6 +326,7 @@ export const TelaN3Styles = {
         overflow: "hidden",
         gridArea: "recorrentes",
     },
+
     pSecTtr: {
         fontSize: "22px",
         fontWeight: "bold",
@@ -327,20 +335,22 @@ export const TelaN3Styles = {
         paddingTop: "5px",
         paddingLeft: "5px"
     },
+
     h3SecTtr: {
         fontSize: "30px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D"
     },
+
     pDSecTtr: {
         fontSize: "14px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D",
         paddingTop: "5px"
-
     },
+
     iconTTR: {
         display: "flex",
         padding: "1px",
@@ -348,29 +358,25 @@ export const TelaN3Styles = {
         gap: "10px",
         marginTop: "3px"
     },
-    setaTR: {
-        display: "flex",
-        alignItems: "center",
-    },
+
     setaTR: {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         marginTop: "5px"
-
     },
-    //TAXA DE conversao
+
+    // Taxa de conversão
     taxaDC: {
         width: "100%",
         height: "100%",
         minWidth: 0,
-
         backgroundColor: "#FFFFFF",
-
         borderRadius: "4px",
         overflow: "hidden",
         gridArea: "recorrentes",
     },
+
     pSecTdc: {
         fontSize: "22px",
         fontWeight: "bold",
@@ -379,20 +385,22 @@ export const TelaN3Styles = {
         paddingTop: "5px",
         paddingLeft: "5px"
     },
+
     h3SecTdc: {
         fontSize: "30px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D"
     },
+
     pDSecTdc: {
         fontSize: "14px",
         fontWeight: "bold",
         margin: "0",
         color: "#05193D",
         paddingTop: "5px"
-
     },
+
     iconTDC: {
         display: "flex",
         padding: "1px",
@@ -400,16 +408,12 @@ export const TelaN3Styles = {
         gap: "10px",
         marginTop: "3px"
     },
-    setaDC: {
-        display: "flex",
-        alignItems: "center",
-    },
+
     setaDC: {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         marginTop: "5px"
-
     },
 
     tituloConversao: {
@@ -474,6 +478,7 @@ export const TelaN3Styles = {
         textAlign: "right",
         margin: "5px 0 0",
     },
+
     cardContent: {
         display: "flex",
         flexDirection: "column",
@@ -483,6 +488,7 @@ export const TelaN3Styles = {
         justifyContent: "space-between",
         boxSizing: "border-box",
     },
+
     cardMain: {
         display: "flex",
         alignItems: "center",
@@ -490,6 +496,7 @@ export const TelaN3Styles = {
         flex: 1,
         minWidth: 0,
     },
+
     cardIcon: {
         width: "88px",
         height: "88px",
@@ -500,12 +507,14 @@ export const TelaN3Styles = {
         flexShrink: 0,
         boxSizing: "border-box",
     },
+
     cardInfo: {
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         minWidth: 0,
     },
+
     cardTitle: {
         fontSize: "18px",
         fontWeight: "bold",
@@ -528,12 +537,14 @@ export const TelaN3Styles = {
         gap: "5px",
         whiteSpace: "nowrap",
     },
+
     cardTrendText: {
         fontSize: "13px",
         fontWeight: "bold",
         margin: 0,
         color: "#05193D",
     },
+
     conteudoTaxa: {
         display: "flex",
         flexDirection: "column",
@@ -617,11 +628,7 @@ export const TelaN3Styles = {
         margin: "5px 0 10px",
     },
 
-
-
-
-
-    // -------------------
+    // Tabelas
     areaTabelas: {
         display: "flex",
         width: "80%",
@@ -752,6 +759,4 @@ export const TelaN3Styles = {
         fontSize: "15px",
         boxSizing: "border-box",
     },
-
-
-}
+};
