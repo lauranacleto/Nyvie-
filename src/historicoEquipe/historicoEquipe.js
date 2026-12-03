@@ -101,19 +101,20 @@ const historicoStyles = {
   nomeTodos: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#0F1E36',
+    color: '#1B4A9C',
     margin: 0,
   },
 
   nome: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F1E36',
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#1B4A9C',
     margin: '0 0 2px 0',
   },
+  
 
   cargo: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#334155',
     margin: 0,
     display: 'flex',
@@ -154,7 +155,8 @@ const historicoStyles = {
     border: 'none',
     borderRadius: 20,
     padding: '7px 18px',
-    fontSize: 13,
+    margin:1,
+    fontSize: 14,
     fontWeight: '600',
     display: 'flex',
     alignItems: 'center',
