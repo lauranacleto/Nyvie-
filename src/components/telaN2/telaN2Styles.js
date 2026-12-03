@@ -205,9 +205,9 @@ export const TelaN2Styles = {
     },
 
     cardTitle: {
-        fontSize: "15px",
+        fontSize: "16px",
         fontWeight: "700",
-        margin: 0,
+        margin: 3,
         color: "#05193D",
         whiteSpace: "nowrap",
     },
@@ -228,9 +228,10 @@ export const TelaN2Styles = {
     },
 
     cardTrendText: {
-        fontSize: "11px",
-        fontWeight: "700",
-        margin: 0,
+        fontSize: "13px",
+        fontWeight: "600",
+        marginTop: 5,
+        marginLeft:2,
         color: "#05193D",
     },
 
@@ -382,7 +383,7 @@ export const TelaN2Styles = {
 
     tituloTProfile: {
         margin: "0 0 4px 0",
-        color: "#1D4ED8",
+        color: "#233D6A",
         fontSize: "20px",
         fontWeight: "600",
     },
@@ -424,20 +425,20 @@ export const TelaN2Styles = {
     },
 
     iconProfile: {
-        width: "28px",
-        height: "28px",
+        width: "45px",
+        height: "45px",
         objectFit: "contain",
     },
 
     iconWifi: {
-        width: "28px",
-        height: "28px",
+         width: "40px",
+        height: "40px",
         objectFit: "contain",
     },
 
     iconFerramenta: {
-        width: "28px",
-        height: "28px",
+        width: "35px",
+        height: "35px",
         objectFit: "contain",
     },
 
