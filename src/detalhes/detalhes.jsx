@@ -132,7 +132,13 @@ export default function Detalhes() {
                     <img
                       src={obterImagem(ticket.imagem)}
                       alt={ticket.nome}
-                      style={detalhesStyles.imagem}
+                      style={{
+                        ...detalhesStyles.imagem,
+                        height: '250px',
+                        minHeight: '250px',
+                        maxHeight: '250px',
+                        objectFit: 'cover'
+                      }}
                       onError={(e) => {
                         console.error(
                           'Erro ao carregar imagem:',

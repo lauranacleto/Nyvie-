@@ -477,11 +477,12 @@ export default function Overview() {
                             (
                                 <TelaN3 />
                             )
-                            :
-                            (
-                                <></>
-                            )
+                            : usuario?.idCargoNavigation?.nome === "Gerente" ?
+                                (
+                                    <TelaN4 />
+                                )
+                                : null
+                        }
+                    </>
+                );
             }
-        </>
-    );
-}

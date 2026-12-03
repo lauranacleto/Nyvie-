@@ -63,6 +63,7 @@ const detalhesStyles = {
   // Linha do meio: imagem + informações
   linhaMeio: {
     display: 'flex',
+    alignItems: 'stretch',
     gap: 20,
     flexShrink: 0,
   },
