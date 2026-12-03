@@ -9,10 +9,11 @@ import {
     ChevronDown
 } from "lucide-react";
 
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+
+import { useContext } from "react";
 import { UsuarioContext } from "../../context/UsuarioContext";
-import { jwtDecode } from "jwt-decode";
 
 import icone from "../../assets/group.svg";
 import iconTicket from "../../assets/ticket.svg";
@@ -20,7 +21,14 @@ import iconTicketDS from "../../assets/check.svg";
 import iconTicketTFS from "../../assets/danger.svg";
 import iconTicketTR from "../../assets/yellowTicket.svg";
 
+import profileAzul from "../../assets/perfilAzul.svg";
+import wifiIcon from "../../assets/wifi.svg";
+import ferramenta from "../../assets/ferramenta.svg";
+
 import api from "../../../services/services";
+
+import HistoricoRecorrentes from "../../historicoRecorrentes/HistoricoRecorrentes";
+import { jwtDecode } from "jwt-decode";
 
 const corPrioridade = (nome = "") => {
     const p = nome.toLowerCase();
@@ -54,8 +62,13 @@ export default function TelaN2() {
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
 
+    const [mostrarHistorico, setMostrarHistorico] = useState(false);
+
     const { token } = useContext(UsuarioContext);
+
     const usuarioNome = token ? jwtDecode(token) : null;
+
+    console.log("Dados do usuário:", usuarioNome);
 
     const getTickets = async () => {
         try {
@@ -276,9 +289,7 @@ export default function TelaN2() {
             ? ticketsRecentes
             : abaSelecionada === "Não Atribuídos"
                 ? ticketsNaoAtribuidos
-                : abaSelecionada === "Recorrentes"
-                    ? ticketsRecorrentes
-                    : ticketsFiltrados;
+                : ticketsFiltrados;
 
     const totalTickets = ticketsFiltrados.length;
 
@@ -299,6 +310,10 @@ export default function TelaN2() {
         : 0;
 
     const totalRecorrentes = ticketsRecorrentes.length;
+
+    if (mostrarHistorico) {
+        return <HistoricoRecorrentes />;
+    }
 
     return (
         <div style={{
@@ -428,15 +443,15 @@ export default function TelaN2() {
                                     <div style={TelaN2Styles.cardContent}>
                                         <div style={TelaN2Styles.cardMain}>
                                             <div style={TelaN2Styles.cardIcon}>
-                                                <img src={iconTicket} alt="Ticket" width={54} height={54} />
+                                                <img src={iconTicket} alt="Ticket" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>TOTAL DE TICKETS</p>
-                                                <h3 style={TelaN2Styles.cardValueT}>{totalTickets}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Total de tickets</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{totalTickets}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Volume registrado no período</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Tickets encontrados na API</p>
                                         </div>
                                     </div>
                                 </div>
@@ -448,15 +463,15 @@ export default function TelaN2() {
                                     <div style={TelaN2Styles.cardContent}>
                                         <div style={TelaN2Styles.cardMain}>
                                             <div style={TelaN2Styles.cardIcon}>
-                                                <img src={iconTicketDS} alt="Dentro do SLA" width={54} height={54} />
+                                                <img src={iconTicketDS} alt="Dentro do SLA" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>DENTRO DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValueD}>{porcentagemSLA}%</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Dentro do SLA</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{porcentagemSLA}%</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}> Cumprimento dos prazos acordados</p>
+                                            <p style={TelaN2Styles.cardTrendText}> tickets dentro do prazo</p>
                                         </div>
                                     </div>
                                 </div>
@@ -468,15 +483,15 @@ export default function TelaN2() {
                                     <div style={TelaN2Styles.cardContent}>
                                         <div style={TelaN2Styles.cardMain}>
                                             <div style={TelaN2Styles.cardIcon}>
-                                                <img src={iconTicketTFS} alt="Fora do SLA" width={75} height={75} />
+                                                <img src={iconTicketTFS} alt="Fora do SLA" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>FORA DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValueF}>{foraSLA}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Fora do SLA</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{foraSLA}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Prazos de atendimento excedidos</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Tickets com prazo vencido</p>
                                         </div>
                                     </div>
                                 </div>
@@ -488,15 +503,15 @@ export default function TelaN2() {
                                     <div style={TelaN2Styles.cardContent}>
                                         <div style={TelaN2Styles.cardMain}>
                                             <div style={TelaN2Styles.cardIcon}>
-                                                <img src={iconTicketTR} alt="Recorrentes" width={54} height={54} />
+                                                <img src={iconTicketTR} alt="Recorrentes" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>RECORRENTES</p>
-                                                <h3 style={TelaN2Styles.cardValueR}>{totalRecorrentes}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Recorrentes</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{totalRecorrentes}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Ocorrências identificadas repetidamente</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Descrições repetidas</p>
                                         </div>
                                     </div>
                                 </div>
@@ -560,7 +575,7 @@ export default function TelaN2() {
                                     onClick={() => setMostrarHistorico(true)}
                                 >
                                     <div style={TelaN2Styles.pTickets}>
-                                        <img src={profileAzul} alt="Cadastro" style={TelaN2Styles.iconProfile}  />
+                                        <img src={profileAzul} alt="Cadastro" style={TelaN2Styles.iconProfile} />
                                         <div style={TelaN2Styles.cardTexto}>
                                             <h3 style={TelaN2Styles.tituloTProfile}>Cadastro e acesso</h3>
                                             <p style={{ margin: 0, color: "#475569", fontSize: "14px" }}>
@@ -569,145 +584,173 @@ export default function TelaN2() {
                                         </div>
                                     </div>
                                 </div>
-                        {/* TABELA */}
-                        <div style={TelaN2Styles.tableContainer}>
-                            {erro && (
-                                <p style={{ color: "#AF0025", padding: "16px" }}>
-                                    {erro}
-                                </p>
-                            )}
 
-                            {carregando ? (
-                                <p style={{ padding: "16px", margin: 0 }}>
-                                    Carregando tickets...
-                                </p>
-                            ) : ticketsExibidos.length === 0 ? (
-                                <p style={{ padding: "16px", margin: 0, color: "#64748B" }}>
-                                    Nenhum ticket encontrado.
-                                </p>
-                            ) : (
-                                <table style={TelaN2Styles.table}>
-                                    <thead>
-                                        <tr>
-                                            <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colTicket }}>
-                                                Nº do Ticket
-                                            </th>
-                                            <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colDescricao, textAlign: "left", paddingLeft: "12px" }}>
-                                                Descrição
-                                            </th>
-                                            <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colHorario }}>
-                                                Horário
-                                            </th>
-                                            {abaSelecionada !== "Não Atribuídos" && (
-                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colPrioridade }}>
-                                                    Prioridade
+                                <div
+                                    style={TelaN2Styles.cardInternetConexao}
+                                    onClick={() => setMostrarHistorico(true)}
+                                >
+                                    <div style={TelaN2Styles.pTickets}>
+                                        <img src={wifiIcon} alt="Internet" style={TelaN2Styles.iconWifi} />
+                                        <div style={TelaN2Styles.cardTexto}>
+                                            <h3 style={TelaN2Styles.tituloTProfile}>Internet e conexão</h3>
+                                            <p style={{ margin: 0, color: "#475569", fontSize: "14px" }}>
+                                                Problemas de rede, instabilidade de conexão e falhas de acesso à internet.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    style={TelaN2Styles.cardSegurancaBloqueios}
+                                    onClick={() => setMostrarHistorico(true)}
+                                >
+                                    <div style={TelaN2Styles.pTickets}>
+                                        <img src={ferramenta} alt="Segurança" style={TelaN2Styles.iconFerramenta} />
+                                        <div style={TelaN2Styles.cardTexto}>
+                                            <h3 style={TelaN2Styles.tituloTProfile}>Segurança e bloqueios</h3>
+                                            <p style={{ margin: 0, color: "#475569", fontSize: "14px" }}>
+                                                Falhas em equipamentos, configuração de aparelhos, instalação e manutenção.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TABELA (OCULTA NA ABA RECORRENTES) */}
+                        {abaSelecionada !== "Recorrentes" && (
+                            <div style={TelaN2Styles.tableContainer}>
+                                {erro && (
+                                    <p style={{ color: "#AF0025", padding: "16px" }}>
+                                        {erro}
+                                    </p>
+                                )}
+
+                                {carregando ? (
+                                    <p style={{ padding: "16px", margin: 0 }}>
+                                        Carregando tickets...
+                                    </p>
+                                ) : ticketsExibidos.length === 0 ? (
+                                    <p style={{ padding: "16px", margin: 0, color: "#64748B" }}>
+                                        Nenhum ticket encontrado.
+                                    </p>
+                                ) : (
+                                    <table style={TelaN2Styles.table}>
+                                        <thead>
+                                            <tr>
+                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colTicket }}>
+                                                    Nº do Ticket
                                                 </th>
-                                            )}
-                                            <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colPrazo }}>
-                                                {abaSelecionada === "Não Atribuídos" ? "Prazo:" : "Prazo"}
-                                            </th>
-                                            <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colStatus }}>
-                                                {abaSelecionada === "Não Atribuídos" ? "Status:" : "Status"}
-                                            </th>
-                                            <th style={{ ...TelaN2Styles.titulos, width: "5%" }}>
-                                            </th>
-                                        </tr>
-                                    </thead>
+                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colDescricao, textAlign: "left", paddingLeft: "12px" }}>
+                                                    Descrição
+                                                </th>
+                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colHorario }}>
+                                                    Horário
+                                                </th>
+                                                {abaSelecionada !== "Não Atribuídos" && (
+                                                    <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colPrioridade }}>
+                                                        Prioridade
+                                                    </th>
+                                                )}
+                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colPrazo }}>
+                                                    {abaSelecionada === "Não Atribuídos" ? "Prazo:" : "Prazo"}
+                                                </th>
+                                                <th style={{ ...TelaN2Styles.titulos, ...TelaN2Styles.colStatus }}>
+                                                    {abaSelecionada === "Não Atribuídos" ? "Status:" : "Status"}
+                                                </th>
+                                                <th style={{ ...TelaN2Styles.titulos, width: "5%" }}>
+                                                </th>
+                                            </tr>
+                                        </thead>
 
-                                    <tbody>
-                                        {ticketsExibidos.map((ticket, index) => {
-                                            const nomePrioridade = obterPrioridade(ticket) || "Não informado";
-                                            const nomeStatus = obterStatus(ticket) || "Não informado";
-                                            const indexReal = dadosTickets.findIndex(
-                                                (t) => t.idTicket === ticket.idTicket
-                                            );
+                                        <tbody>
+                                            {ticketsExibidos.map((ticket, index) => {
+                                                const nomePrioridade = obterPrioridade(ticket) || "Não informado";
+                                                const nomeStatus = obterStatus(ticket) || "Não informado";
+                                                const indexReal = dadosTickets.findIndex(
+                                                    (t) => t.idTicket === ticket.idTicket
+                                                );
 
-                                            return (
-                                                <tr key={ticket.idTicket || index} style={TelaN2Styles.linhas}>
-                                                    <td style={TelaN2Styles.id}>
-                                                        {formatarNumeroTicket(
-                                                            ticket,
-                                                            indexReal >= 0 ? indexReal : index
+                                                return (
+                                                    <tr key={ticket.idTicket || index} style={TelaN2Styles.linhas}>
+                                                        <td style={TelaN2Styles.id}>
+                                                            {formatarNumeroTicket(
+                                                                ticket,
+                                                                indexReal >= 0 ? indexReal : index
+                                                            )}
+                                                        </td>
+
+                                                        <td style={{ padding: "12px", textAlign: "left" }}>
+                                                            {obterDescricao(ticket)}
+                                                        </td>
+
+                                                        <td style={{ padding: "12px", textAlign: "center" }}>
+                                                            {formatarTempoAberto(ticket.dataHora)}
+                                                        </td>
+
+                                                        {abaSelecionada !== "Não Atribuídos" && (
+                                                            <td style={TelaN2Styles.prioridade}>
+                                                                <span style={{
+                                                                    display: "inline-block",
+                                                                    backgroundColor: corPrioridade(nomePrioridade),
+                                                                    color: "#FFFFFF",
+                                                                    padding: "5px 22px",
+                                                                    borderRadius: "12px",
+                                                                    fontSize: "13px",
+                                                                    fontWeight: "600",
+                                                                    minWidth: "70px"
+                                                                }}>
+                                                                    {nomePrioridade}
+                                                                </span>
+                                                            </td>
                                                         )}
-                                                    </td>
 
-                                                    <td
-                                                        style={{
-                                                            padding: "12px",
-                                                            textAlign: "left",
-                                                            whiteSpace: "nowrap",
-                                                            overflow: "hidden",
-                                                            textOverflow: "ellipsis"
-                                                        }}
-                                                        title={obterDescricao(ticket)}
-                                                    >
-                                                        {obterDescricao(ticket)}
-                                                    </td>
+                                                        <td style={{ padding: "12px", textAlign: "center" }}>
+                                                            {formatarPrazo(ticket)}
+                                                        </td>
 
-                                                    <td style={{ padding: "12px", textAlign: "center" }}>
-                                                        {formatarTempoAberto(ticket.dataHora)}
-                                                    </td>
-
-                                                    {abaSelecionada !== "Não Atribuídos" && (
                                                         <td style={TelaN2Styles.prioridade}>
                                                             <span style={{
                                                                 display: "inline-block",
-                                                                backgroundColor: corPrioridade(nomePrioridade),
+                                                                backgroundColor: corStatus(nomeStatus),
                                                                 color: "#FFFFFF",
                                                                 padding: "5px 22px",
                                                                 borderRadius: "12px",
                                                                 fontSize: "13px",
                                                                 fontWeight: "600",
-                                                                minWidth: "70px"
+                                                                minWidth: "95px"
                                                             }}>
-                                                                {nomePrioridade}
+                                                                {nomeStatus.toLowerCase() === "pendente"
+                                                                    ? "Não Atribuído"
+                                                                    : nomeStatus}
                                                             </span>
                                                         </td>
-                                                    )}
 
-                                                    <td style={{ padding: "12px", textAlign: "center" }}>
-                                                        {formatarPrazo(ticket)}
-                                                    </td>
-
-                                                    <td style={TelaN2Styles.prioridade}>
-                                                        <span style={{
-                                                            display: "inline-block",
-                                                            backgroundColor: corStatus(nomeStatus),
-                                                            color: "#FFFFFF",
-                                                            padding: "5px 22px",
-                                                            borderRadius: "12px",
-                                                            fontSize: "13px",
-                                                            fontWeight: "600",
-                                                            minWidth: "95px"
-                                                        }}>
-                                                            {nomeStatus}
-                                                        </span>
-                                                    </td>
-
-                                                    <td style={{ textAlign: "center" }}>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => navigate(`/detalhes/${ticket.idTicket}`)}
-                                                            style={{
-                                                                border: "none",
-                                                                background: "transparent",
-                                                                cursor: "pointer",
-                                                                color: "#233D6A",
-                                                                fontSize: "22px",
-                                                                fontWeight: "bold"
-                                                            }}
-                                                            title="Ver detalhes"
-                                                        >
-                                                            ›
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
+                                                        <td style={{ textAlign: "center" }}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => navigate(`/detalhes/${ticket.idTicket}`)}
+                                                                style={{
+                                                                    border: "none",
+                                                                    background: "transparent",
+                                                                    cursor: "pointer",
+                                                                    color: "#233D6A",
+                                                                    fontSize: "22px",
+                                                                    fontWeight: "bold"
+                                                                }}
+                                                                title="Ver detalhes"
+                                                            >
+                                                                ›
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        )}
 
                     </div>
                 </div>

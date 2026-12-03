@@ -87,8 +87,25 @@ export default function EditarTicket() {
   const [salvando, setSalvando] = useState(false);
   const [cadastrandoCliente, setCadastrandoCliente] = useState(false);
   const [erro, setErro] = useState(false);
+  const [prioridades, setPrioridades] = useState([]);
+  const [idPrioridade, setIdPrioridade] = useState("");
+  const [statusTickets, setStatusTickets] = useState([]);
+  const [idStatusTicket, setIdStatusTicket] = useState("");
 
   const s = editarTicketStyles;
+
+  const nomesPrioridade = {
+    baixa: "P1.Baixo",
+    medio: "P2.Médio",
+    médio: "P2.Médio",
+    media: "P2.Médio",
+    média: "P2.Médio",
+    alta: "P3.Alto",
+    critico: "P4.Crítico",
+    crítico: "P4.Crítico",
+    critica: "P4.Crítico",
+    crítica: "P4.Crítico"
+  };
 
   // Clientes filtrados pela pesquisa
   const clientesFiltrados = clientes.filter((item) =>
@@ -118,21 +135,34 @@ export default function EditarTicket() {
         setCarregando(true);
         setErro(false);
 
-        const [resTicket, resDepartamentos, resClientes] =
-          await Promise.all([
-            api.get(`/Ticket/${id}`),
-            api.get("/Departamento"),
-            api.get("/Cliente"),
-          ]);
+        const [
+          resTicket,
+          resDepartamentos,
+          resClientes,
+          resStatus,
+          resPrioridades
+        ] = await Promise.all([
+          api.get(`/Ticket/${id}`),
+          api.get("/Departamento"),
+          api.get("/Cliente"),
+          api.get("/StatusTicket"),
+          api.get("/Prioridade")
+        ]);
 
         const dados = resTicket.data;
         const listaDepartamentos = resDepartamentos.data || [];
         const listaClientes = resClientes.data || [];
+        const listaPrioridades = resPrioridades.data || [];
+        const listaStatus = resStatus.data || [];
+
+
 
         setTicketOriginal(dados);
 
         setDepartamentos(listaDepartamentos);
         setClientes(listaClientes);
+        setStatusTickets(listaStatus);
+        setPrioridades(listaPrioridades);
 
         // Título e descrição
         setTitulo(dados.nome || "");
@@ -142,6 +172,20 @@ export default function EditarTicket() {
         setIdDepartamento(
           dados.idDepartamento ||
           dados.idDepartamentoNavigation?.idDepartamento ||
+          ""
+        );
+
+        // Prioridad
+        setIdPrioridade(
+          dados.idPrioridade ||
+          dados.idPrioridadeNavigation?.idPrioridade ||
+          ""
+        );
+
+        //Status
+        setIdStatusTicket(
+          dados.idStatusTicket ||
+          dados.idStatusTicketNavigation?.idStatusTicket ||
           ""
         );
 
@@ -314,6 +358,11 @@ export default function EditarTicket() {
       return;
     }
 
+    if (!idStatusTicket) {
+      alert("Selecione um status.");
+      return;
+    }
+
     if (!idCliente) {
       alert("Selecione ou cadastre um cliente válido.");
       return;
@@ -346,19 +395,18 @@ export default function EditarTicket() {
       );
 
       // Preservar prioridade
+      // Enviar prioridade selecionada
       adicionarCampo(
         formData,
         "IdPrioridade",
-        ticketOriginal.idPrioridade ||
-        ticketOriginal.idPrioridadeNavigation?.idPrioridade
+        idPrioridade
       );
 
-      // Preservar status
+      // Enviar status selecionado
       adicionarCampo(
         formData,
         "IdStatusTicket",
-        ticketOriginal.idStatusTicket ||
-        ticketOriginal.idStatusTicketNavigation?.idStatusTicket
+        idStatusTicket
       );
 
       // Enviar imagem somente se uma nova imagem foi escolhida
@@ -388,7 +436,7 @@ export default function EditarTicket() {
       });
 
       // alert("Ticket atualizado com sucesso!");
-      
+
       // Retornar aos detalhes
       navigate(`/detalhes/${id}`, { replace: true });
 
@@ -538,6 +586,7 @@ export default function EditarTicket() {
                     </select>
 
                   </div>
+
 
                   {/* Cliente e telefone */}
                   <div style={s.linhaCampos}>
@@ -825,6 +874,88 @@ export default function EditarTicket() {
                         value={formatarTelefone(telefoneAtual)}
                       />
 
+                    </div>
+
+                  </div>
+
+                  {/* Prioridade e Status */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "24px",
+                      width: "100%",
+                      alignItems: "flex-start"
+                    }}
+                  >
+
+                    {/* Prioridade */}
+                    <div
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px"
+                      }}
+                    >
+                      <label style={s.label}>
+                        Prioridade:
+                      </label>
+
+                      <select
+                        value={idPrioridade}
+                        onChange={(e) => setIdPrioridade(e.target.value)}
+                        style={{
+                          ...s.input,
+                          width: "100%",
+                          boxSizing: "border-box"
+                        }}
+                      >
+                        <option value="">Selecione</option>
+
+                        {prioridades.map((p) => (
+                          <option
+                            key={p.idPrioridade}
+                            value={p.idPrioridade}
+                          >
+                            {nomesPrioridade[p.nome?.toLowerCase()] || p.nome}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Status */}
+                    <div
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px"
+                      }}
+                    >
+                      <label style={s.label}>
+                        Status:
+                      </label>
+
+                      <select
+                        value={idStatusTicket}
+                        onChange={(e) => setIdStatusTicket(e.target.value)}
+                        style={{
+                          ...s.input,
+                          width: "100%",
+                          boxSizing: "border-box"
+                        }}
+                      >
+                        <option value="">Selecione</option>
+
+                        {statusTickets.map((status) => (
+                          <option
+                            key={status.idStatusTicket}
+                            value={status.idStatusTicket}
+                          >
+                            {status.nome}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                   </div>
