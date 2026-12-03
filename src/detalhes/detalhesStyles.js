@@ -3,35 +3,47 @@ const detalhesStyles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
-    backgroundColor: '#F2F7FF',
-    width: '100%',
-    fontFamily: "'Noto Sans', 'Open Sans', sans-serif",
-  },
-  corpo: {
-    flex: 1,
-    display: 'flex',
-    alignItems: 'center',
-  },
-  content: {
-    flex: 1,
-    minWidth: 0,
     minHeight: 0,
     overflow: 'hidden',
     backgroundColor: '#F2F7FF',
+    width: '100%',
+    fontFamily: "'Noto Sans', 'Open Sans', sans-serif",
+},
+  corpo: {
+    flex: 1,
     display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'stretch',
+    minHeight: 0,
+    minWidth: 0,
+    marginTop: 65,
+},
+
+content: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    backgroundColor: '#F2F7FF',
+    display: 'flex',
+    alignItems: 'stretch',
+    justifyContent: 'flex-start',
     marginLeft: 65,
-  },
-  conteudoInterno: {
-    marginTop: 60,
-    width: '150%',
+    boxSizing: 'border-box',
+},
+
+conteudoInterno: {
+    margin: '20px auto',
+    width: '100%',
     maxWidth: 1200,
-    maxHeight: '100%',
+    minHeight: 'min-content',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'clamp(8px, 2vh, 20px)',
-  },
+    gap: 'clamp(12px, 2vh, 20px)',
+    padding: '0 15px 25px',
+    boxSizing: 'border-box',
+    flexShrink: 0,
+},
 
   // Banner
   banner: {
@@ -65,24 +77,29 @@ const detalhesStyles = {
     display: 'flex',
     alignItems: 'stretch',
     gap: 20,
+    flexWrap: 'wrap',
+    width: '100%',
     flexShrink: 0,
-  },
+},
   imagem: {
-    flex: 1,
+    flex: '1 1 380px',
     minWidth: 0,
+    width: '100%',
+    height: 250,
     objectFit: 'cover',
     borderRadius: 4,
     border: '2px solid #24406E',
     backgroundColor: '#B8BEC7',
     boxSizing: 'border-box',
-  },
-  infoCaixa: {
-    flex: 1,
+},
+
+infoCaixa: {
+    flex: '1 1 380px',
     minWidth: 0,
     border: '2px solid #24406E',
     backgroundColor: '#fff',
     boxSizing: 'border-box',
-  },
+},
 
   // Faixa azul-escura dos títulos
   faixaTitulo: {
@@ -134,24 +151,24 @@ const detalhesStyles = {
   },
 
   // Descrição
-  descricaoCaixa: {
-    flex: 1,
-    minHeight: 0,
+ descricaoCaixa: {
+    width: '100%',
+    flex: '0 0 auto',
+    minHeight: 250,
     display: 'flex',
     flexDirection: 'column',
     border: '2px solid #24406E',
     backgroundColor: '#fff',
     boxSizing: 'border-box',
-    overflow: 'hidden',
-  },
-  descricaoCorpo: {
-    flex: 1,
+},
+
+descricaoCorpo: {
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 'clamp(160px, 25vh, 240px)',
+    minHeight: 180,
     padding: 16,
-    overflowY: 'auto',
-  },
+    boxSizing: 'border-box',
+},
   descricaoTexto: {
     fontSize: 15,
     color: '#24406E',
@@ -166,17 +183,51 @@ const detalhesStyles = {
     justifyContent: 'flex-end',
   },
   botaoEditar: {
-    width: 100,
-    height: 30,
+    width: 150,
+    height: 42,
     backgroundColor: '#1D63C9',
     color: '#fff',
     border: 'none',
-    borderRadius: 4,
-    fontSize: 18,
+    borderRadius: 8,
+    fontSize: 14,
     fontWeight: 600,
     cursor: 'pointer',
-    marginBottom: 10,
-  },
-};
+},
 
+containerAtribuir: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    flexWrap: 'wrap',
+},
+
+selectUsuario: {
+    minWidth: '210px',
+    padding: '11px 14px',
+    border: '1px solid #CBD5E1',
+    borderRadius: '8px',
+    backgroundColor: '#FFFFFF',
+    color: '#24406E',
+    fontSize: '14px',
+    fontWeight: '500',
+    outline: 'none',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+},
+
+botaoAtribuir: {
+    width: 150,
+    height: 42,
+    padding: 0,
+    backgroundColor: '#24406E',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: 8,
+    fontSize: '14px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+    boxShadow: '0 2px 5px rgba(36, 64, 110, 0.18)',
+},
+};
 export default detalhesStyles;

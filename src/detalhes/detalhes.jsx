@@ -165,46 +165,46 @@ export default function Detalhes() {
   }, [id]);
 
   // Atribuir ticket a outro usuário
-  
-async function atribuirTicket() {
+
+  async function atribuirTicket() {
     if (!usuarioSelecionado) {
-        alert('Selecione um usuário.');
-        return;
+      alert('Selecione um usuário.');
+      return;
     }
 
     if (!idStatus) {
-        alert('Não foi possível encontrar o status Em adoção.');
-        return;
+      alert('Não foi possível encontrar o status Em adoção.');
+      return;
     }
 
     try {
-        const formData = new FormData();
+      const formData = new FormData();
 
-        formData.append('IdUsuario', usuarioSelecionado);
-        formData.append('IdStatusTicket', idStatus);
+      formData.append('IdUsuario', usuarioSelecionado);
+      formData.append('IdStatusTicket', idStatus);
 
-        console.log('Dados enviados:');
-        console.log('Usuário:', usuarioSelecionado);
-        console.log('Status:', idStatus);
+      console.log('Dados enviados:');
+      console.log('Usuário:', usuarioSelecionado);
+      console.log('Status:', idStatus);
 
-        await api.put(`/Ticket/${id}`, formData);
+      await api.put(`/Ticket/${id}`, formData);
 
-        alert('Ticket atribuído com sucesso!');
+      alert('Ticket atribuído com sucesso!');
 
-        setUsuarioSelecionado('');
+      setUsuarioSelecionado('');
 
-        await buscarTicket();
+      await buscarTicket();
 
     } catch (error) {
-        console.error('Erro ao atribuir ticket:', error);
-        console.error('Resposta da API:', error.response?.data);
+      console.error('Erro ao atribuir ticket:', error);
+      console.error('Resposta da API:', error.response?.data);
 
-        alert(
-            error.response?.data ||
-            'Erro ao atribuir ticket.'
-        );
+      alert(
+        error.response?.data ||
+        'Erro ao atribuir ticket.'
+      );
     }
-}
+  }
 
 
   // Navegar para edição
@@ -419,24 +419,21 @@ async function atribuirTicket() {
                       display: 'flex',
                       justifyContent: 'flex-end',
                       alignItems: 'center',
-                      gap: 10,
-                      marginBottom: 10
+                      gap: 12,
+                      marginBottom: 10,
+                      flexWrap: 'wrap'
                     }}>
 
                       {/* Atribuir ticket */}
                       {podeAtribuir && (
-                        <>
+                        <div style={detalhesStyles.containerAtribuir}>
+
                           <select
                             value={usuarioSelecionado}
                             onChange={(e) => setUsuarioSelecionado(e.target.value)}
-                            style={{
-                              padding: 8,
-                              border: '1px solid #24406E',
-                              borderRadius: 4,
-                              color: '#24406E'
-                            }}
+                            style={detalhesStyles.selectUsuario}
                           >
-                            <option value="">Selecionar usuário</option>
+                            <option value="">Selecionar responsável</option>
 
                             {usuariosDisponiveis.map(usuario => (
                               <option
@@ -450,12 +447,13 @@ async function atribuirTicket() {
 
                           <button
                             type="button"
-                            style={detalhesStyles.botaoEditar}
+                            style={detalhesStyles.botaoAtribuir}
                             onClick={atribuirTicket}
                           >
                             Atribuir ticket
                           </button>
-                        </>
+
+                        </div>
                       )}
 
                       {/* Editar */}
