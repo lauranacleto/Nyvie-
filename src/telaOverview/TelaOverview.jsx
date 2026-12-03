@@ -144,7 +144,7 @@ export default function Overview() {
     const getTickets = async () => {
         try {
             const response = await api.get('/Ticket');
-            setTodosTickets(response.data.filter(ticket => ticket.idStatusTicketNavigation?.nome == "Pendente"))
+            setTodosTickets(response.data.filter(ticket => ticket.idStatusTicketNavigation?.nome != "Pendente"))
         } catch (error) {
             console.error("Erro ao buscar tickets: " + error);
         }
