@@ -6,6 +6,10 @@ import game from "../../assets/game.png";
 import Header from "../header/header.jsx";
 import Aside from "../aside/aside.jsx";
 import { TelaN4Styles } from "./telaN4Styles.js";
+import { useContext } from "react";
+import { UsuarioContext } from "../../context/UsuarioContext.jsx";
+import { jwtDecode } from "jwt-decode";
+
 
 import {
     CalendarDays,
