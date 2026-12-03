@@ -16,6 +16,11 @@ import {
 
 export default function TelaN4() {
 
+    const { token } = useContext(UsuarioContext);
+
+    const usuarioNome = token ? jwtDecode(token) : null;
+
+
     const dadosVolume = [
         { nome: "Abertos", soc: 420, noc: 510 },
         { nome: "Resolvidos", soc: 774, noc: 856 },
@@ -117,7 +122,12 @@ export default function TelaN4() {
 
                         <div style={TelaN4Styles.bannerTexto}>
                             <h2 style={TelaN4Styles.saudacao}>
-                                Olá, Laura!
+                                Olá, {
+                                                usuarioNome?.nome ||
+                                                usuarioNome?.Nome ||
+                                                usuarioNome?.name ||
+                                                "Usuário"
+                                            }!
                             </h2>
 
                             <p style={TelaN4Styles.subtitulo}>
@@ -126,7 +136,7 @@ export default function TelaN4() {
                         </div>
                     </section>
 
-                   
+
                     <div style={TelaN4Styles.filtros}>
 
                         <div style={TelaN4Styles.filtro}>
