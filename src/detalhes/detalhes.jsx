@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { jwtDecode } from 'jwt-decode';
 
 import detalhesStyles from './detalhesStyles';
 
@@ -42,6 +43,60 @@ export default function Detalhes() {
   const [ticket, setTicket] = useState(null);
   const [carregando, setCarregando] = useState(true);
 
+  const [usuarios, setUsuarios] = useState([]);
+  const [usuarioSelecionado, setUsuarioSelecionado] = useState('');
+  const [idStatus, setIdStatus] = useState('');
+
+  // Identificar usuário logado
+  const token = localStorage.getItem('token');
+
+  let usuarioLogadoId = null;
+
+  try {
+    if (token) {
+      usuarioLogadoId = jwtDecode(token).jti;
+    }
+  } catch (error) {
+    console.error('Erro ao decodificar token:', error);
+  }
+
+  // Identificar usuário logado na lista
+  const usuarioLogado = usuarios.find(
+    usuario => usuario.idUsuario === usuarioLogadoId
+  );
+
+  const cargoLogado = usuarioLogado?.idCargoNavigation?.nome
+    ?.toLowerCase();
+
+  // Filtrar usuários disponíveis
+  const usuariosDisponiveis = usuarios.filter(usuario => {
+    const cargo = usuario.idCargoNavigation?.nome?.toLowerCase();
+
+    return (
+      usuario.idUsuario !== usuarioLogadoId &&
+      cargo !== 'supervisor' &&
+      cargo !== 'gerente'
+    );
+  });
+
+  // Verificar permissão para atribuir
+  const podeAtribuir =
+    cargoLogado &&
+    cargoLogado !== 'n1' &&
+    cargoLogado !== 'supervisor' &&
+    cargoLogado !== 'gerente' &&
+    ticket?.idStatusTicketNavigation?.nome?.toLowerCase() === 'pendente';
+
+  // Buscar usuários
+  async function buscarUsuarios() {
+    try {
+      const response = await api.get('/Usuario');
+      setUsuarios(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar usuários:', error);
+    }
+  }
+
   // Buscar ticket atualizado
   async function buscarTicket() {
     try {
@@ -62,9 +117,74 @@ export default function Detalhes() {
     }
   }
 
+  // Buscar status Em adoção
+  async function buscarStatus() {
+    try {
+      const response = await api.get('/StatusTicket');
+
+      const statusAdocao = response.data.find(
+        status => status.nome?.toLowerCase() === 'em adoção'
+      );
+
+      if (statusAdocao) {
+        setIdStatus(statusAdocao.idStatusTicket);
+      } else {
+        console.error('Status Em adoção não encontrado.');
+      }
+
+    } catch (error) {
+      console.error('Erro ao buscar status:', error);
+    }
+  }
+
   useEffect(() => {
     buscarTicket();
+    buscarUsuarios();
+    buscarStatus();
   }, [id]);
+
+  // Atribuir ticket a outro usuário
+  
+async function atribuirTicket() {
+    if (!usuarioSelecionado) {
+        alert('Selecione um usuário.');
+        return;
+    }
+
+    if (!idStatus) {
+        alert('Não foi possível encontrar o status Em adoção.');
+        return;
+    }
+
+    try {
+        const formData = new FormData();
+
+        formData.append('IdUsuario', usuarioSelecionado);
+        formData.append('IdStatusTicket', idStatus);
+
+        console.log('Dados enviados:');
+        console.log('Usuário:', usuarioSelecionado);
+        console.log('Status:', idStatus);
+
+        await api.put(`/Ticket/${id}`, formData);
+
+        alert('Ticket atribuído com sucesso!');
+
+        setUsuarioSelecionado('');
+
+        await buscarTicket();
+
+    } catch (error) {
+        console.error('Erro ao atribuir ticket:', error);
+        console.error('Resposta da API:', error.response?.data);
+
+        alert(
+            error.response?.data ||
+            'Erro ao atribuir ticket.'
+        );
+    }
+}
+
 
   // Navegar para edição
   function editarTicket() {
@@ -123,7 +243,6 @@ export default function Detalhes() {
 
                 </section>
 
-
                 {/* Imagem e informações */}
                 <div style={detalhesStyles.linhaMeio}>
 
@@ -155,7 +274,6 @@ export default function Detalhes() {
 
                   )}
 
-
                   {/* Informações */}
                   <div style={detalhesStyles.infoCaixa}>
 
@@ -176,142 +294,90 @@ export default function Detalhes() {
 
                     </div>
 
-
                     <div style={detalhesStyles.linhaCelulas}>
 
                       <div style={detalhesStyles.celulaEsquerda}>
-
-                        <p style={detalhesStyles.label}>
-                          Cliente:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Cliente:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.idClienteNavigation?.nome || 'Não informado'}
                         </p>
-
                       </div>
 
-
                       <div style={detalhesStyles.celulaDireita}>
-
-                        <p style={detalhesStyles.label}>
-                          Telefone:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Telefone:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.idClienteNavigation?.telefone || 'Não informado'}
                         </p>
-
                       </div>
 
                     </div>
-
 
                     {/* Informações do ticket */}
                     <div style={detalhesStyles.faixaTitulo}>
-
                       <h4 style={detalhesStyles.faixaTexto}>
                         Info. ticket
                       </h4>
-
                     </div>
-
 
                     <div style={detalhesStyles.linhaCelulas}>
 
                       <div style={detalhesStyles.celulaEsquerda}>
-
-                        <p style={detalhesStyles.label}>
-                          Responsável:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Responsável:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.idUsuarioNavigation?.nome || 'Não informado'}
                         </p>
-
                       </div>
 
-
                       <div style={detalhesStyles.celulaDireita}>
-
-                        <p style={detalhesStyles.label}>
-                          Categoria:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Categoria:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.idDepartamentoNavigation?.nome || 'Não informado'}
                         </p>
-
                       </div>
 
                     </div>
 
-
                     <div style={detalhesStyles.linhaCelulas}>
 
                       <div style={detalhesStyles.celulaEsquerda}>
-
-                        <p style={detalhesStyles.label}>
-                          Data de entrega:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Data de entrega:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.dataEntrega
                             ? formatarData(ticket.dataEntrega)
                             : ticket.sla || 'Não informado'}
                         </p>
-
                       </div>
 
-
                       <div style={detalhesStyles.celulaDireita}>
-
-                        <p style={detalhesStyles.label}>
-                          Data Solicitação:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Data Solicitação:</p>
                         <p style={detalhesStyles.valor}>
                           {formatarData(ticket.dataHora)}
                         </p>
-
                       </div>
 
                     </div>
-
 
                     {/* Prioridade */}
                     <div style={detalhesStyles.linhaCelulas}>
-
                       <div style={detalhesStyles.celulaEsquerda}>
-
-                        <p style={detalhesStyles.label}>
-                          Prioridade:
-                        </p>
-
+                        <p style={detalhesStyles.label}>Prioridade:</p>
                         <p style={detalhesStyles.valor}>
                           {ticket.idPrioridadeNavigation?.nome || 'Não informado'}
                         </p>
-
                       </div>
-
                     </div>
 
                   </div>
-
                 </div>
-
 
                 {/* Descrição */}
                 <section style={detalhesStyles.descricaoCaixa}>
 
                   <div style={detalhesStyles.faixaTitulo}>
-
                     <h4 style={detalhesStyles.faixaTexto}>
                       Descrição
                     </h4>
-
                   </div>
-
 
                   <div style={detalhesStyles.descricaoCorpo}>
 
@@ -319,10 +385,51 @@ export default function Detalhes() {
                       {ticket.descricao || 'Sem descrição.'}
                     </p>
 
+                    {/* Botões */}
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      alignItems: 'center',
+                      gap: 10,
+                      marginBottom: 10
+                    }}>
 
-                    {/* Botão editar */}
-                    <div style={detalhesStyles.botaoArea}>
+                      {/* Atribuir ticket */}
+                      {podeAtribuir && (
+                        <>
+                          <select
+                            value={usuarioSelecionado}
+                            onChange={(e) => setUsuarioSelecionado(e.target.value)}
+                            style={{
+                              padding: 8,
+                              border: '1px solid #24406E',
+                              borderRadius: 4,
+                              color: '#24406E'
+                            }}
+                          >
+                            <option value="">Selecionar usuário</option>
 
+                            {usuariosDisponiveis.map(usuario => (
+                              <option
+                                key={usuario.idUsuario}
+                                value={usuario.idUsuario}
+                              >
+                                {usuario.nome}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            style={detalhesStyles.botaoEditar}
+                            onClick={atribuirTicket}
+                          >
+                            Atribuir ticket
+                          </button>
+                        </>
+                      )}
+
+                      {/* Editar */}
                       <button
                         type="button"
                         style={detalhesStyles.botaoEditar}
@@ -334,7 +441,6 @@ export default function Detalhes() {
                     </div>
 
                   </div>
-
                 </section>
 
               </>
@@ -342,11 +448,8 @@ export default function Detalhes() {
             )}
 
           </div>
-
         </main>
-
       </div>
-
     </div>
   );
 }
