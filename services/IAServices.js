@@ -141,49 +141,16 @@ export const gerarDescricaoTicket = async (ticket) => {
       },
     );
 
-<<<<<<< HEAD
-    return resposta.data.choices[0].message.content;
-=======
     // Pega a descrição gerada pela IA
     const descricaoGerada = resposta.data.choices[0].message.content.trim();
 
     // Exibe a confirmação
-    const confirmacao = await Swal.fire({
-      title: 'Verificação da descrição',
-      html: `
-        <p>Por favor, verifique se a descrição gerada está de acordo com o esperado.</p>
+    return descricaoGerada;
 
-        <div style="
-          margin-top: 15px;
-          padding: 15px;
-          background: #f5f5f5;
-          border-radius: 8px;
-          text-align: left;
-        ">
-          <strong>Descrição gerada:</strong>
-          <p style="margin-bottom: 0; white-space: pre-wrap;">${descricaoGerada.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
-        </div>
-      `,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Aprovar descrição',
-      cancelButtonText: 'Revisar descrição',
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33'
-    });
-
-    // Retorna somente se o usuário aprovar
-    if (confirmacao.isConfirmed) {
-      return descricaoGerada;
-    }
-
-    return null;
->>>>>>> 443cf60cab5187fbb5a052f86df78a423130d123
 
   } catch (erro) {
     console.error(erro);
     return "Erro ao gerar descrição.";
-<<<<<<< HEAD
   }
 };
 
@@ -241,7 +208,7 @@ export const gerarDescricaoEPrioridadeTicket = async (ticket, listaPrioridades) 
           </div>
         </div>
       `,
-
+ 
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Aprovar alterações",
@@ -261,16 +228,7 @@ export const gerarDescricaoEPrioridadeTicket = async (ticket, listaPrioridades) 
     return null;
 
   } catch (erro) {
-    console.error("Erro ao gerar descrição e prioridade:", erro);
-
-    Swal.fire({
-      title: "Erro",
-      text: "Não foi possível gerar a descrição e identificar a prioridade.",
-      icon: "error"
-    });
-
+    console.error("Erro ao gerar descrição e prioridade:", erro);   
     return null;
-=======
->>>>>>> 443cf60cab5187fbb5a052f86df78a423130d123
   }
 };

@@ -5,17 +5,11 @@ import { useContext } from "react";
 import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
-<<<<<<< HEAD
-import Swal from 'sweetalert2';
 import { gerarDescricaoEPrioridadeTicket } from "../../services/IAServices.js";
-=======
-import {
-  registrarNotificacaoTicket
-} from "../../services/notificacaoService.js";
+import { registrarNotificacaoTicket } from "../../services/notificacaoService.js";
 import Swal from 'sweetalert2';
 import { gerarPrioridadeTicket } from "../../services/IAServices.js";
 import { gerarDescricaoTicket } from "../../services/IAServices.js";
->>>>>>> 443cf60cab5187fbb5a052f86df78a423130d123
 import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 import { UsuarioContext } from "../context/UsuarioContext.jsx";
@@ -133,7 +127,6 @@ export default function CriarTicket() {
 
     } catch (error) {
       console.error("Erro ao cadastrar cliente:", error);
-      console.log("Resposta da API:", error.response?.data);
 
       alert("Não foi possível cadastrar o cliente.");
     }
@@ -160,9 +153,6 @@ export default function CriarTicket() {
         if (statusPendente) {
           setIdStatusPendente(statusPendente.idStatusTicket);
         }
-
-        console.log("Prioridade baixa:", prioridadeBaixa);
-        console.log("Status pendente:", statusPendente);
 
       } catch (error) {
         console.error("Erro ao buscar IDs:", error.response?.data || error);
@@ -270,9 +260,6 @@ export default function CriarTicket() {
 
     try {
       const usuario = jwtDecode(localStorage.getItem("token"))
-      console.log(localStorage.getItem("token"))
-      console.log(usuario)
-
       if (!idPrioridade || !idStatusPendente) {
         alert("Prioridade ou status não foram carregados.");
         return;
@@ -344,8 +331,6 @@ export default function CriarTicket() {
       }
 
       const response = await api.post("/Ticket", formData);
-
-      console.log("Ticket cadastrado:", response.data);
 
       // Pega o ID do ticket criado
       let idTicketCriado =
@@ -431,7 +416,6 @@ export default function CriarTicket() {
 
     } catch (error) {
       console.error("Erro ao cadastrar ticket:", error);
-      alert("Não foi possível cadastrar o ticket.");
     }
   }
 

@@ -262,7 +262,7 @@ export default function TelaN2() {
 
     const ticketsRecorrentes = identificarRecorrentes(ticketsFiltrados);
 
-  const ticketsNaoAtribuidos = ticketsFiltrados.filter((ticket) => {
+    const ticketsNaoAtribuidos = ticketsFiltrados.filter((ticket) => {
         const status = obterStatus(ticket).trim().toLowerCase();
         return status.includes("pendente");
     });
@@ -705,7 +705,9 @@ export default function TelaN2() {
                                                                 fontWeight: "600",
                                                                 minWidth: "95px"
                                                             }}>
-                                                                {nomeStatus}
+                                                                {nomeStatus.toLowerCase() === "pendente"
+                                                                    ? "Não Atribuído"
+                                                                    : nomeStatus}
                                                             </span>
                                                         </td>
 

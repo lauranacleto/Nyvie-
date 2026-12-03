@@ -7,20 +7,37 @@ import createProfile from "../../assets/createProfile.svg"
 import { styles } from "./asideStyleSheet.js";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { UsuarioContext } from "../../context/UsuarioContext.jsx";
+import { jwtDecode } from "jwt-decode";
+import api from "../../../services/services.js";
 
 
 const aside = () => {
 
-    const { setToken } = useContext(UsuarioContext);
+    const { setToken, token } = useContext(UsuarioContext);
+    const usuario = jwtDecode(token)
+
+    const funcGet = async() => {
+        try{
+            const respostaAPI = await api.get(`/Usuario/${usuario.jti}`)
+            await respostaAPI.data
+        }
+        catch(error)
+        {
+            console.log(`Erro ao chamar API: ${error}`)
+        }
+    }
 
     const sair = () => {
         localStorage.removeItem("token");
         setToken(null);
-        window.location.href = "/login";
+        window.location.href = "/";
     };
 
+    useEffect(() => {
+      funcGet()
+    }, [])
     return (
         <aside style={styles.menu}>
              <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 28}}>
@@ -39,10 +56,19 @@ const aside = () => {
                 <Link to="/historicoEquipe" style={styles.iconeMenu}>
                     <img src={history} alt="Histórico" style={{ width: 24, height: 24 }} />
                 </Link>
+                { 
+                usuario.idCargo === "Gerente" || usuario.idCargo === "admin" ? (
+               
                 <Link to="/cadastro" style={styles.iconeMenu}>
                     <img src={createProfile} alt="Criar Perfil" style={{ width: 24, height: 24 }} />
                 </Link>
-
+                ) 
+                : 
+                (
+                <>
+                </>
+                )
+                }
             </div>
 
             <span style={styles.menuSair} onClick={sair}>

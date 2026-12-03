@@ -2,8 +2,7 @@
 import api from "./services.js";
 
 // ID do TipoNotificacao que aparece no seu Swagger
-export const TIPO_NOTIFICACAO_ID =
-    "725c76da-4e1b-4f8a-8d7f-6f994fb4489a";
+export const TIPO_NOTIFICACAO_ID = "725c76da-4e1b-4f8a-8d7f-6f994fb4489a";
 
 // Função responsável por enviar a notificação para a API
 export async function registrarNotificacaoTicket({

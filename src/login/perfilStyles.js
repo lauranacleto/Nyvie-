@@ -159,7 +159,7 @@ export const perfilStyles = {
   },
 
   botaoEntrar: {
-    width: '590px',
+    width: '100%',
     alignSelf: 'center',
     marginTop:"0px",
     height: '54px',

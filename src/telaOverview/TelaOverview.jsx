@@ -2,12 +2,17 @@ import Header from "../components/header/header";
 import Aside from "../components/aside/aside";
 import { telaOverviewStyles } from './telaOverviewStyles';
 import icone from "../assets/group.svg"
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import api from "../../services/services";
 import { useNavigate } from "react-router-dom";
 import { gerarResumo } from "../../services/IAServices";
 import ImagemSeta from "../assets/entrarT.svg"
 import "./Carregamento.css"
+import { jwtDecode } from "jwt-decode";
+import { UsuarioContext } from "../context/UsuarioContext";
+import TelaN2 from "../components/telaN2/telaN2";
+import TelaN3 from "../components/telaN3/telaN3";
+import TelaN4 from "../components/telaN4/telaN4";
 
 
 const corPrioridade = (nome = "") => {
@@ -123,35 +128,62 @@ const layout = {
 
 export default function Overview() {
 
-    
 
+
+    const [carregandoUsuario, setCarregandoUsuario] = useState(true);
     const [dadosTickets, setDadosTickets] = useState([]);
     const [todosTickets, setTodosTickets] = useState([]);
     const [carregando, setCarregando] = useState(false);
     const [escolhido, setEscolhido] = useState("todos");
     const [agora, setAgora] = useState(Date.now());
+    const [usuario, setUsuario] = useState(null);
+    const { token, setToken } = useContext(UsuarioContext)
 
     const navigate = useNavigate();
 
     const getTickets = async () => {
         try {
             const response = await api.get('/Ticket');
-            setTodosTickets(response.data);
+            setTodosTickets(response.data.filter(ticket => ticket.idStatusTicketNavigation?.nome == "Pendente"))
         } catch (error) {
-            console.error("Erro ao buscar tickets:", error);
+            console.error("Erro ao buscar tickets: " + error);
         }
     };
 
+   const getUsuario = async () => {
+    try {
+        const usuarioId = jwtDecode(token).jti;
+        const respostaAPI = await api.get(`/Usuario/${usuarioId}`);
+
+        setUsuario(respostaAPI.data);
+    }
+    catch (error) {
+        console.error("Erro ao buscar usuário:", error);
+    }
+    finally {
+        setCarregandoUsuario(false);
+    }
+};
     useEffect(() => {
         getTickets();
     }, []);
 
     useEffect(() => {
-    const intervalo = setInterval(() => {
-        setAgora(Date.now());
-    }, 1000);
+    if (!token) {
+        setCarregandoUsuario(false);
+        return;
+    }
 
-    return () => clearInterval(intervalo);
+    setCarregandoUsuario(true);
+    getUsuario();
+}, [token]);
+
+    useEffect(() => {
+        const intervalo = setInterval(() => {
+            setAgora(Date.now());
+        }, 1000);
+
+        return () => clearInterval(intervalo);
     }, []);
 
     useEffect(() => {
@@ -220,31 +252,31 @@ export default function Overview() {
     }, [escolhido, todosTickets]);;
 
     function calcularSLA(item) {
-    const horas = {
-        "Baixa": 72,
-        "Media": 48,
-        "Média": 48,
-        "Alta": 24,
-        "Critica": 4,
-        "Crítica": 4
-    };
+        const horas = {
+            "Baixa": 72,
+            "Media": 48,
+            "Média": 48,
+            "Alta": 24,
+            "Critica": 4,
+            "Crítica": 4
+        };
 
-    const prioridade = item.idPrioridadeNavigation?.nome;
-    const prazo = horas[prioridade];
+        const prioridade = item.idPrioridadeNavigation?.nome;
+        const prazo = horas[prioridade];
 
-    if (!prazo || !item.dataHora) return "N/A";
+        if (!prazo || !item.dataHora) return "N/A";
 
-    const abertura = new Date(item.dataHora).getTime();
-    const limite = abertura + prazo * 60 * 60 * 1000;
-    const restante = limite - agora;
+        const abertura = new Date(item.dataHora).getTime();
+        const limite = abertura + prazo * 60 * 60 * 1000;
+        const restante = limite - agora;
 
-    if (restante <= 0) return "Vencido";
+        if (restante <= 0) return "Vencido";
 
-    const h = Math.floor(restante / 3600000);
-    const m = Math.floor((restante % 3600000) / 60000);
+        const h = Math.floor(restante / 3600000);
+        const m = Math.floor((restante % 3600000) / 60000);
 
-    return `${h}h ${m}min`;
-}
+        return `${h}h ${m}min`;
+    }
 
     const cards = [
         { chave: "tt", cor: "#1F4E9E", valor: todosTickets.length, rotulo: "Total de Tickets" },
@@ -255,180 +287,201 @@ export default function Overview() {
     ];
 
     return (
-        <>
-            <Header />
-            <Aside />
+        < >
+            {usuario?.idCargoNavigation?.nome === "admin" || usuario?.idCargoNavigation?.nome === "N1" ? (
+                <>
+                    <Header />
+                    <Aside />
 
-            <main style={layout.pagina}>
+                    <main style={layout.pagina}>
 
-                <div style={layout.banner}>
-                    <div style={layout.bannerIcone}>
-                        <img
-                            src={icone}
-                            width={80}
-                            height={80}
-                            alt="Icone grupo" />
-                    </div>
-                    <div>
-                        <h2 style={layout.bannerTitulo}>
-                            Bom dia, Lorenzo!
-                        </h2>
-                        <p style={layout.bannerTexto}>
-                            Você tem {todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length} tickets em adoção
-                        </p>
-                    </div>
-                </div>
+                        <div style={layout.banner}>
+                            <div style={layout.bannerIcone}>
+                                <img
+                                    src={icone}
+                                    width={80}
+                                    height={80}
+                                    alt="Icone grupo" />
+                            </div>
+                            <div>
+                                <h2 style={layout.bannerTitulo}>
+                                    Bom dia, Lorenzo!
+                                </h2>
+                                <p style={layout.bannerTexto}>
+                                    Você tem {todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length} tickets em adoção
+                                </p>
+                            </div>
+                        </div>
 
-                <div style={layout.cards}>
-                    {cards.map(c => (
-                        <section key={c.chave} style={{ ...layout.card, borderLeft: `5px solid ${c.cor}` }}>
-                            <h3 style={layout.cardNumero}>{c.valor}</h3>
-                            <p style={layout.cardTexto}>{c.rotulo}</p>
-                        </section>
-                    ))}
-                </div>
+                        <div style={layout.cards}>
+                            {cards.map(c => (
+                                <section key={c.chave} style={{ ...layout.card, borderLeft: `5px solid ${c.cor}` }}>
+                                    <h3 style={layout.cardNumero}>{c.valor}</h3>
+                                    <p style={layout.cardTexto}>{c.rotulo}</p>
+                                </section>
+                            ))}
+                        </div>
 
-                <div style={{ ...telaOverviewStyles.buttons, ...layout.botoes }}>
-                    <button
-                        type="button"
-                        style={{ ...(escolhido === "todos" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoTodos }}
-                        onClick={() => {
-                            setEscolhido("todos");
-                        }}
-                    >
-                        Todos
-                    </button>
+                        <div style={{ ...telaOverviewStyles.buttons, ...layout.botoes }}>
+                            <button
+                                type="button"
+                                style={{ ...(escolhido === "todos" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoTodos }}
+                                onClick={() => {
+                                    setEscolhido("todos");
+                                }}
+                            >
+                                Todos
+                            </button>
 
-                    <button
-                        type="button"
-                        style={{ ...(escolhido === "recentes" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoRecente }}
-                        onClick={() => {
-                            setEscolhido("recentes");
-                        }}
-                    >
-                        Recentes
-                    </button>
+                            <button
+                                type="button"
+                                style={{ ...(escolhido === "recentes" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoRecente }}
+                                onClick={() => {
+                                    setEscolhido("recentes");
+                                }}
+                            >
+                                Recentes
+                            </button>
 
-                    <button
-                        type="button"
-                        style={{ ...(escolhido === "recorrentes" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoRecorrente }}
-                        onClick={() => {
-                            setEscolhido("recorrentes");
-                        }}
-                    >
-                        Recorrentes
-                    </button>
-                </div>
+                            <button
+                                type="button"
+                                style={{ ...(escolhido === "recorrentes" ? telaOverviewStyles.selecionado : telaOverviewStyles.naoselecionado), ...telaOverviewStyles.botaoRecorrente }}
+                                onClick={() => {
+                                    setEscolhido("recorrentes");
+                                }}
+                            >
+                                Recorrentes
+                            </button>
+                        </div>
 
-                <div style={layout.subtitulo}>
-                    <h2 style={layout.titulo}>Meus Tickets</h2>
-                </div>
+                        <div style={layout.subtitulo}>
+                            <h2 style={layout.titulo}>Meus Tickets</h2>
+                        </div>
 
-                <div style={{ ...telaOverviewStyles.tableContainer, ...layout.tabela }}>
-                    <table style={{ ...telaOverviewStyles.table, width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
+                        <div style={{ ...telaOverviewStyles.tableContainer, ...layout.tabela }}>
+                            <table style={{ ...telaOverviewStyles.table, width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
 
-                        <colgroup>
-                            <col style={{ width: "12%" }} />
-                            <col style={{ width: "34%" }} />
-                            <col style={{ width: "10%" }} />
-                            <col style={{ width: "18%" }} />
-                            <col style={{ width: "20%" }} />
-                            <col style={{ width: "6%" }} />
-                        </colgroup>
+                                <colgroup>
+                                    <col style={{ width: "12%" }} />
+                                    <col style={{ width: "34%" }} />
+                                    <col style={{ width: "10%" }} />
+                                    <col style={{ width: "18%" }} />
+                                    <col style={{ width: "20%" }} />
+                                    <col style={{ width: "6%" }} />
+                                </colgroup>
 
-                        <thead style={telaOverviewStyles.cabecalho}>
-                            <tr style={telaOverviewStyles.titulos}>
-                                <th>N° do Ticket</th>
-                                <th style={{ textAlign: "left" }}>Descrição</th>
-                                <th style={{ textAlign: "center" }}>SLA</th>
-                                <th style={{ textAlign: "center" }}>Prioridade</th>
-                                <th style={{ textAlign: "center" }}>Status</th>
-                                <th></th>
-                            </tr>
-                        </thead>
+                                <thead style={telaOverviewStyles.cabecalho}>
+                                    <tr style={telaOverviewStyles.titulos}>
+                                        <th>N° do Ticket</th>
+                                        <th style={{ textAlign: "left" }}>Descrição</th>
+                                        <th style={{ textAlign: "center" }}>SLA</th>
+                                        <th style={{ textAlign: "center" }}>Prioridade</th>
+                                        <th style={{ textAlign: "center" }}>Status</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
 
-                        <tbody>
+                                <tbody>
 
-                            {carregando ? (
-                                <tr>
-                                    <td colSpan="6" style={{
-                                        textAlign: "center",
-                                        padding: "40px"
-                                    }}>
-                                        <div className="spinner"></div>
-                                        <p style={{ color: "#1F3A6E" }}>
-                                            Carregando...
-                                        </p>
-                                    </td>
-                                </tr>
-                            ) : (
-                                dadosTickets.map((item, index) => {
-                                    const nomePrioridade = item.idPrioridadeNavigation?.nome;
-                                    const nomeStatus = item.idStatusTicketNavigation?.nome;
-                                    const status = corStatus(nomeStatus);
-
-                                    return (
-                                        <tr key={item.idTicket} style={telaOverviewStyles.linhas}>
-
-                                            <td style={celula({ fontWeight: 700, fontSize: 18, paddingLeft: 24 })}>
-                                                #{String(index + 1).padStart(4, "0")}
+                                    {carregando ? (
+                                        <tr>
+                                            <td colSpan="6" style={{
+                                                textAlign: "center",
+                                                padding: "40px"
+                                            }}>
+                                                <div className="spinner"></div>
+                                                <p style={{ color: "#1F3A6E" }}>
+                                                    Carregando...
+                                                </p>
                                             </td>
-
-                                            <td style={celula({ padding: "12px 24px" })}>
-                                                <div style={{ width: "100%", fontSize: 15, lineHeight: "22px", wordBreak: "break-word" }}>
-                                                    {item.descricao?.slice(0, 40)}...
-                                                </div>
-                                            </td>
-
-                                            <td style={celula({ textAlign: "center" })}>
-                                                
-                                                    {calcularSLA(item)}
-                                                
-                                            </td>
-
-                                            <td style={celula({ textAlign: "center" })}>
-                                                {nomePrioridade && (
-                                                    <div style={{
-                                                        ...badge,
-                                                        width: 92,
-                                                        height: 22,
-                                                        fontSize: 11,
-                                                        backgroundColor: corPrioridade(nomePrioridade),
-                                                        borderColor: "transparent",
-                                                    }}>
-                                                        {nomePrioridade}
-                                                    </div>
-                                                )}
-                                            </td>
-
-                                            <td style={celula({ textAlign: "center" })}>
-                                                <div style={{
-                                                    ...badge,
-                                                    backgroundColor: status.fundo,
-                                                    borderColor: status.borda,
-                                                }}>
-                                                    {nomeStatus}
-                                                </div>
-                                            </td>
-
-                                            <td style={celula({ borderRight: "none", textAlign: "center" })}>
-                                                <img
-                                                    src={ImagemSeta}
-                                                    width={30}
-                                                    height={30}
-                                                    onClick={() => navigate(`/detalhes/${item.idTicket}`)}
-                                                />
-                                            </td>
-
                                         </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                    ) : (
+                                        dadosTickets.map((item, index) => {
+                                            const nomePrioridade = item.idPrioridadeNavigation?.nome;
+                                            const nomeStatus = item.idStatusTicketNavigation?.nome;
+                                            const status = corStatus(nomeStatus);
 
-            </main>
+                                            return (
+                                                <tr key={item.idTicket} style={telaOverviewStyles.linhas}>
+
+                                                    <td style={celula({ fontWeight: 700, fontSize: 18, paddingLeft: 24 })}>
+                                                        #{String(index + 1).padStart(4, "0")}
+                                                    </td>
+
+                                                    <td style={celula({ padding: "12px 24px" })}>
+                                                        <div style={{ width: "100%", fontSize: 15, lineHeight: "22px", wordBreak: "break-word" }}>
+                                                            {item.descricao?.slice(0, 40)}...
+                                                        </div>
+                                                    </td>
+
+                                                    <td style={celula({ textAlign: "center" })}>
+
+                                                        {calcularSLA(item)}
+
+                                                    </td>
+
+                                                    <td style={celula({ textAlign: "center" })}>
+                                                        {nomePrioridade && (
+                                                            <div style={{
+                                                                ...badge,
+                                                                width: 92,
+                                                                height: 22,
+                                                                fontSize: 11,
+                                                                backgroundColor: corPrioridade(nomePrioridade),
+                                                                borderColor: "transparent",
+                                                            }}>
+                                                                {nomePrioridade}
+                                                            </div>
+                                                        )}
+                                                    </td>
+
+                                                    <td style={celula({ textAlign: "center" })}>
+                                                        <div style={{
+                                                            ...badge,
+                                                            backgroundColor: status.fundo,
+                                                            borderColor: status.borda,
+                                                        }}>
+                                                            {nomeStatus}
+                                                        </div>
+                                                    </td>
+
+                                                    <td style={celula({ borderRight: "none", textAlign: "center" })}>
+                                                        <img
+                                                            src={ImagemSeta}
+                                                            width={30}
+                                                            height={30}
+                                                            onClick={() => navigate(`/detalhes/${item.idTicket}`)}
+                                                        />
+                                                    </td>
+
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </main>
+                </>
+            )
+                : usuario?.idCargoNavigation?.nome === "N2" ?
+                    (
+                        <TelaN2 />
+                    )
+                    : usuario?.idCargoNavigation?.nome === "N3" ?
+                        (
+                            <TelaN2 />
+                        )
+                        : usuario?.idCargoNavigation?.nome === "Supervisor" ?
+                            (
+                                <TelaN3 />
+                            )
+                            :
+                            (
+                                <></>
+                            )
+            }
         </>
     );
 }
