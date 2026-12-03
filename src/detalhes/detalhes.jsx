@@ -96,6 +96,27 @@ export default function Detalhes() {
       console.error('Erro ao buscar usuários:', error);
     }
   }
+  // Cores dos status
+  const corStatus = (nome) => {
+    switch (nome?.toLowerCase()) {
+      case "pendente":
+        return "#AF0025";
+
+      case "em adoção":
+      case "em adocao":
+        return "#C46E0C";
+
+      case "em andamento":
+        return "#C9A801";
+
+      case "concluído":
+      case "concluido":
+        return "#026C60";
+
+      default:
+        return "#64748B";
+    }
+  };
 
   // Buscar ticket atualizado
   async function buscarTicket() {
@@ -285,11 +306,19 @@ async function atribuirTicket() {
                       </h4>
 
                       {ticket.idStatusTicketNavigation?.nome && (
-
-                        <span style={detalhesStyles.status}>
+                        <span
+                          style={{
+                            ...detalhesStyles.status,
+                            backgroundColor: corStatus(ticket.idStatusTicketNavigation.nome),
+                            color: "#FFFFFF",
+                            fontWeight: "600",
+                            padding: "5px 12px",
+                            borderRadius: "6px",
+                            display: "inline-block"
+                          }}
+                        >
                           {ticket.idStatusTicketNavigation.nome}
                         </span>
-
                       )}
 
                     </div>

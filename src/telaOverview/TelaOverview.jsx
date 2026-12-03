@@ -26,7 +26,8 @@ const corPrioridade = (nome = "") => {
 
 const corStatus = (nome = "") => {
     if (nome === "Em Andamento") return { fundo: "#C9A801", borda: "#9C8A4D" };
-    if (nome === "Concluído") return { fundo: "#026C60", borda: "#245543" };
+    if (nome === "Concluído" ) return { fundo: "#026C60", borda: "#245543" };
+    if (nome === "Em Adoção") return { fundo: "#C96B00", borda: "#F29900" };
     return { fundo: "#AF0025", borda: "#AB2642" };
 };
 
@@ -129,7 +130,7 @@ const layout = {
 export default function Overview() {
 
 
-    
+
 
     const [carregandoUsuario, setCarregandoUsuario] = useState(true);
     const [dadosTickets, setDadosTickets] = useState([]);
@@ -145,39 +146,39 @@ export default function Overview() {
     const getTickets = async () => {
         try {
             const response = await api.get('/Ticket');
-            setTodosTickets(response.data.filter(ticket => ticket.idStatusTicketNavigation?.nome == "Pendente"))
+            setTodosTickets(response.data.filter(ticket => ticket.idStatusTicketNavigation?.nome != "Pendente"))
         } catch (error) {
             console.error("Erro ao buscar tickets: " + error);
         }
     };
 
-   const getUsuario = async () => {
-    try {
-        const usuarioId = jwtDecode(token).jti;
-        const respostaAPI = await api.get(`/Usuario/${usuarioId}`);
+    const getUsuario = async () => {
+        try {
+            const usuarioId = jwtDecode(token).jti;
+            const respostaAPI = await api.get(`/Usuario/${usuarioId}`);
 
-        setUsuario(respostaAPI.data);
-    }
-    catch (error) {
-        console.error("Erro ao buscar usuário:", error);
-    }
-    finally {
-        setCarregandoUsuario(false);
-    }
-};
+            setUsuario(respostaAPI.data);
+        }
+        catch (error) {
+            console.error("Erro ao buscar usuário:", error);
+        }
+        finally {
+            setCarregandoUsuario(false);
+        }
+    };
     useEffect(() => {
         getTickets();
     }, []);
 
     useEffect(() => {
-    if (!token) {
-        setCarregandoUsuario(false);
-        return;
-    }
+        if (!token) {
+            setCarregandoUsuario(false);
+            return;
+        }
 
-    setCarregandoUsuario(true);
-    getUsuario();
-}, [token]);
+        setCarregandoUsuario(true);
+        getUsuario();
+    }, [token]);
 
     useEffect(() => {
         const intervalo = setInterval(() => {
@@ -283,7 +284,12 @@ export default function Overview() {
         { chave: "tt", cor: "#1F4E9E", valor: todosTickets.length, rotulo: "Total de Tickets" },
         { chave: "c", cor: "#26806F", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Concluído").length, rotulo: "Concluídos" },
         { chave: "ea", cor: "#F29900", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Adoção").length, rotulo: "Em adoção" },
-        { chave: "p", cor: "#E0264B", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Pendente").length, rotulo: "Pendentes" },
+        {
+            chave: "p",
+            cor: "#E0264B",
+            valor: todosTickets.filter(ticket => calcularSLA(ticket) === "Vencido").length,
+            rotulo: "Fora do SLA"
+        },
         { chave: "ea2", cor: "#C9A801", valor: todosTickets.filter(ticket => ticket.idStatusTicketNavigation?.nome === "Em Andamento").length, rotulo: "Em andamento" },
     ];
 
@@ -483,7 +489,7 @@ export default function Overview() {
                                     <TelaN4 />
                                 )
                                 : null
-                        }
-                    </>
-                );
             }
+        </>
+    );
+}

@@ -431,12 +431,12 @@ export default function TelaN2() {
                                                 <img src={iconTicket} alt="Ticket" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>TOTAL DE TICKETS</p>
-                                                <h3 style={TelaN2Styles.cardValueT}>{totalTickets}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Total de tickets</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{totalTickets}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Volume registrado no período</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Tickets encontrados na API</p>
                                         </div>
                                     </div>
                                 </div>
@@ -451,12 +451,16 @@ export default function TelaN2() {
                                                 <img src={iconTicketDS} alt="Dentro do SLA" width={75} height={75} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>DENTRO DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValueD}>{porcentagemSLA}%</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Dentro do SLA</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{porcentagemSLA}%</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
+<<<<<<< HEAD
                                             <p style={TelaN2Styles.cardTrendText}>{dentroSLA} Cumprimento dos prazos acordados</p>
+=======
+                                            <p style={TelaN2Styles.cardTrendText}> tickets dentro do prazo</p>
+>>>>>>> 40def66b80db26c24b9ac0bffa445ad0c7e265be
                                         </div>
                                     </div>
                                 </div>
@@ -468,15 +472,15 @@ export default function TelaN2() {
                                     <div style={TelaN2Styles.cardContent}>
                                         <div style={TelaN2Styles.cardMain}>
                                             <div style={TelaN2Styles.cardIcon}>
-                                                <img src={iconTicketTFS} alt="Fora do SLA" width={75} height={75} />
+                                                <img src={iconTicketTFS} alt="Fora do SLA" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>FORA DO SLA</p>
-                                                <h3 style={TelaN2Styles.cardValueF}>{foraSLA}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Fora do SLA</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{foraSLA}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Prazos de atendimento excedidos</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Tickets com prazo vencido</p>
                                         </div>
                                     </div>
                                 </div>
@@ -491,12 +495,12 @@ export default function TelaN2() {
                                                 <img src={iconTicketTR} alt="Recorrentes" width={80} height={80} />
                                             </div>
                                             <div style={TelaN2Styles.cardInfo}>
-                                                <p style={TelaN2Styles.cardTitle}>RECORRENTES</p>
-                                                <h3 style={TelaN2Styles.cardValueR}>{totalRecorrentes}</h3>
+                                                <p style={TelaN2Styles.cardTitle}>Recorrentes</p>
+                                                <h3 style={TelaN2Styles.cardValue}>{totalRecorrentes}</h3>
                                             </div>
                                         </div>
                                         <div style={TelaN2Styles.cardTrend}>
-                                            <p style={TelaN2Styles.cardTrendText}>Ocorrências identificadas repetidamente</p>
+                                            <p style={TelaN2Styles.cardTrendText}>Descrições repetidas</p>
                                         </div>
                                     </div>
                                 </div>
@@ -552,6 +556,7 @@ export default function TelaN2() {
                             </div>
                         </div>
 
+<<<<<<< HEAD
                         {/* TABELA */}
                         <div style={TelaN2Styles.tableContainer}>
                             {erro && (
@@ -559,6 +564,25 @@ export default function TelaN2() {
                                     {erro}
                                 </p>
                             )}
+=======
+                        {/* CARDS DE CATEGORIAS NA ABA RECORRENTES */}
+                        {abaSelecionada === "Recorrentes" && (
+                            <div style={TelaN2Styles.recorentesFiltro}>
+                                <div
+                                    style={TelaN2Styles.cardCadastroAcesso}
+                                    onClick={() => setMostrarHistorico(true)}
+                                >
+                                    <div style={TelaN2Styles.pTickets}>
+                                        <img src={profileAzul} alt="Cadastro" style={TelaN2Styles.iconProfile} />
+                                        <div style={TelaN2Styles.cardTexto}>
+                                            <h3 style={TelaN2Styles.tituloTProfile}>Cadastro e acesso</h3>
+                                            <p style={{ margin: 0, color: "#475569", fontSize: "14px" }}>
+                                                Recuperação de senha, acesso ao portal, atualização de dados e novos cadastros.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+>>>>>>> 40def66b80db26c24b9ac0bffa445ad0c7e265be
 
                             {carregando ? (
                                 <p style={{ padding: "16px", margin: 0 }}>
