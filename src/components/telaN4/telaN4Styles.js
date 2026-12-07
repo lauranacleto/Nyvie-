@@ -1,3 +1,4 @@
+
 export const TelaN4Styles = {
     pagina: {
         display: "flex",
@@ -25,8 +26,8 @@ export const TelaN4Styles = {
     banner: {
         display: "flex",
         alignItems: "center",
-        gap: 20,
-        marginBottom: 26,
+        gap: 24,
+        marginBottom: 30,
         paddingLeft: 4,
     },
 
@@ -39,22 +40,22 @@ export const TelaN4Styles = {
     },
 
     bannerImagem: {
-        width: 58,
-        height: 58,
+        width: 68,
+        height: 68,
         objectFit: "contain",
         display: "block",
     },
 
     bannerTexto: {
         borderLeft: "1.5px solid #CBD5E1",
-        paddingLeft: 20,
+        paddingLeft: 22,
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
     },
 
     saudacao: {
-        fontSize: 32,
+        fontSize: 36,
         fontWeight: "700",
         margin: 0,
         color: "#0A1934",
@@ -62,9 +63,9 @@ export const TelaN4Styles = {
     },
 
     subtitulo: {
-        fontSize: 20,
+        fontSize: 22,
         color: "#0A1934",
-        margin: "2px 0 0",
+        margin: "3px 0 0",
         fontWeight: "400",
     },
 
@@ -72,19 +73,19 @@ export const TelaN4Styles = {
         display: "grid",
         gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
         gap: 24,
-        marginBottom: 22,
+        marginBottom: 26,
     },
 
     filtro: {
         position: "relative",
-        height: 48,
+        height: 54,
         border: "1px solid #C9D8E9",
         borderRadius: 2,
         backgroundColor: "#FFFFFF",
         display: "flex",
         alignItems: "center",
         gap: 12,
-        padding: "0 14px",
+        padding: "0 16px",
         color: "#204C9B",
         minWidth: 0,
         boxSizing: "border-box",
@@ -96,10 +97,10 @@ export const TelaN4Styles = {
         flexDirection: "column",
         justifyContent: "flex-start",
         height: "100%",
-        paddingTop: 6,
+        paddingTop: 7,
         flex: 1,
         minWidth: 0,
-        fontSize: 12,
+        fontSize: 13,
         color: "#0B1B38",
         pointerEvents: "none",
         boxSizing: "border-box",
@@ -117,10 +118,10 @@ export const TelaN4Styles = {
         border: "none",
         outline: "none",
         backgroundColor: "transparent",
-        fontSize: 13,
+        fontSize: 14,
         fontWeight: "700",
         color: "#0B1B38",
-        padding: "18px 36px 0 44px",
+        padding: "20px 36px 0 44px",
         cursor: "pointer",
     },
 
@@ -128,7 +129,7 @@ export const TelaN4Styles = {
         display: "grid",
         gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
         gap: 18,
-        marginBottom: 22,
+        marginBottom: 26,
     },
 
     card: {
@@ -137,7 +138,7 @@ export const TelaN4Styles = {
         backgroundColor: "#FFFFFF",
         border: "1px solid #475569",
         borderRadius: 2,
-        height: 112,
+        height: 132,
         overflow: "hidden",
         boxSizing: "border-box",
     },
@@ -148,7 +149,7 @@ export const TelaN4Styles = {
     },
 
     cardConteudo: {
-        padding: "10px 14px",
+        padding: "13px 15px",
         flex: 1,
         minWidth: 0,
         display: "flex",
@@ -170,18 +171,18 @@ export const TelaN4Styles = {
         flexShrink: 0,
         paddingRight: 12,
         borderRight: "1.5px solid #CBD5E1",
-        height: 56,
+        height: 64,
     },
 
     cardTitulo: {
-        fontSize: 13,
+        fontSize: 15,
         fontWeight: "700",
-        margin: "0 0 2px",
+        margin: "0 0 3px",
         color: "#0A1934",
     },
 
     cardValor: {
-        fontSize: 32,
+        fontSize: 38,
         fontWeight: "800",
         margin: 0,
         color: "#0A1934",
@@ -189,9 +190,9 @@ export const TelaN4Styles = {
     },
 
     cardDetalhe: {
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: "600",
-        margin: "4px 0 0",
+        margin: "5px 0 0",
         color: "#0A1934",
         whiteSpace: "nowrap",
     },
@@ -201,7 +202,7 @@ export const TelaN4Styles = {
         flexDirection: "column",
         flex: 1,
         minWidth: 0,
-        gap: 4,
+        gap: 5,
     },
 
     cardConversaoLinha: {
@@ -212,16 +213,16 @@ export const TelaN4Styles = {
     },
 
     cardConversaoPerc: {
-        fontSize: 16,
+        fontSize: 18,
         fontWeight: "800",
         color: "#0A1934",
     },
 
     cardConversaoTexto: {
-        fontSize: 8.5,
+        fontSize: 10,
         fontWeight: "600",
         color: "#0A1934",
-        lineHeight: 1.15,
+        lineHeight: 1.2,
         textAlign: "right",
     },
 
@@ -236,14 +237,14 @@ export const TelaN4Styles = {
         display: "grid",
         gridTemplateColumns: "minmax(0, 2.15fr) minmax(270px, 0.85fr)",
         gap: 18,
-        marginBottom: 18,
+        marginBottom: 22,
         alignItems: "stretch",
     },
 
     graficosEsquerda: {
         display: "flex",
         flexDirection: "column",
-        gap: 18,
+        gap: 20,
         minWidth: 0,
     },
 
@@ -251,7 +252,7 @@ export const TelaN4Styles = {
         backgroundColor: "#F8FBFE",
         border: "1px solid #64748B",
         borderRadius: 5,
-        padding: "16px 20px",
+        padding: "20px 22px",
         marginBottom: 0,
         boxSizing: "border-box",
         minWidth: 0,
@@ -264,33 +265,33 @@ export const TelaN4Styles = {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        fontSize: 15,
+        fontSize: 17,
         fontWeight: "700",
         color: "#1B3B7B",
-        marginBottom: 12,
+        marginBottom: 16,
         gap: 8,
     },
 
     tituloPainel: {
         display: "block",
-        fontSize: 15,
+        fontSize: 17,
         fontWeight: "700",
         color: "#1B3B7B",
-        marginBottom: 12,
+        marginBottom: 16,
     },
 
     legenda: {
         display: "flex",
         gap: 18,
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: "700",
         color: "#1B3B7B",
     },
 
     soc: {
         display: "inline-block",
-        width: 14,
-        height: 14,
+        width: 16,
+        height: 16,
         borderRadius: "50%",
         backgroundColor: "#35B2A7",
         flexShrink: 0,
@@ -298,8 +299,8 @@ export const TelaN4Styles = {
 
     noc: {
         display: "inline-block",
-        width: 14,
-        height: 14,
+        width: 16,
+        height: 16,
         borderRadius: "50%",
         backgroundColor: "#1A5BB8",
         flexShrink: 0,
@@ -309,17 +310,17 @@ export const TelaN4Styles = {
     volumeWrapper: {
         display: "flex",
         alignItems: "stretch",
-        gap: 10,
+        gap: 12,
     },
 
     eixoYVolume: {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        height: 118,
-        paddingTop: 14,
+        height: 150,
+        paddingTop: 18,
         paddingBottom: 2,
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: "700",
         color: "#1B3B7B",
         textAlign: "right",
@@ -334,7 +335,7 @@ export const TelaN4Styles = {
 
     barras: {
         position: "relative",
-        height: 118,
+        height: 150,
         display: "flex",
         alignItems: "flex-end",
         justifyContent: "space-around",
@@ -350,7 +351,7 @@ export const TelaN4Styles = {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        paddingTop: 18,
+        paddingTop: 22,
         pointerEvents: "none",
         zIndex: 0,
     },
@@ -376,32 +377,32 @@ export const TelaN4Styles = {
         display: "flex",
         alignItems: "flex-end",
         gap: 8,
-        height: 100,
+        height: 130,
     },
 
     barra: {
-        width: 28,
+        width: 32,
         minHeight: 3,
         maxHeight: "100%",
         borderRadius: "4px 4px 0 0",
     },
 
     valorBarra: {
-        fontSize: 10,
+        fontSize: 12,
         fontWeight: "700",
-        marginBottom: 3,
+        marginBottom: 4,
         color: "#0B1B38",
     },
 
     linhaNomesVolume: {
         display: "flex",
         justifyContent: "space-around",
-        padding: "8px 12px 0",
+        padding: "10px 12px 0",
     },
 
     nomeBarra: {
         flex: 1,
-        fontSize: 10.5,
+        fontSize: 12,
         fontWeight: "700",
         textAlign: "center",
         whiteSpace: "nowrap",
@@ -413,13 +414,13 @@ export const TelaN4Styles = {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        padding: "16px 0",
+        padding: "18px 0",
         flex: 1,
     },
 
     donut: {
-        width: 195,
-        height: 195,
+        width: 220,
+        height: 220,
         borderRadius: "50%",
         background: "conic-gradient(#1A5BB8 0% 32%, #35B2A7 32% 100%)",
         display: "flex",
@@ -441,40 +442,41 @@ export const TelaN4Styles = {
         textAlign: "center",
         padding: 8,
         boxSizing: "border-box",
+        fontSize: 16,
     },
 
     donutLegenda: {
-        fontSize: 13,
+        fontSize: 15,
         fontWeight: "700",
         color: "#1B3B7B",
         display: "flex",
         flexDirection: "column",
-        gap: 16,
-        padding: "10px 8px 6px",
+        gap: 18,
+        padding: "12px 8px 8px",
     },
 
     // Evolução Mensal
     graficoLinha: {
         width: "100%",
-        height: 135,
+        height: 165,
         display: "block",
     },
 
     // --- Seção Taxa de Conversão ---
     filtrosPequenos: {
         display: "flex",
-        gap: 12,
-        marginBottom: 18,
+        gap: 14,
+        marginBottom: 20,
     },
 
     filtroPequenoBox: {
         position: "relative",
-        width: 175,
-        height: 44,
+        width: 190,
+        height: 50,
         border: "1px solid #4A6FA5",
         borderRadius: 4,
         backgroundColor: "#F8FBFE",
-        padding: "5px 12px",
+        padding: "6px 12px",
         boxSizing: "border-box",
         display: "flex",
         alignItems: "flex-start",
@@ -483,7 +485,7 @@ export const TelaN4Styles = {
     },
 
     filtroPequenoLabel: {
-        fontSize: 11,
+        fontSize: 13,
         color: "#1B3B7B",
         fontWeight: "500",
         pointerEvents: "none",
@@ -501,10 +503,10 @@ export const TelaN4Styles = {
         border: "none",
         outline: "none",
         backgroundColor: "transparent",
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: "700",
         color: "#1B3B7B",
-        padding: "18px 28px 0 12px",
+        padding: "21px 28px 0 12px",
         cursor: "pointer",
     },
 
@@ -518,17 +520,17 @@ export const TelaN4Styles = {
     graficoConversaoWrapper: {
         display: "flex",
         alignItems: "stretch",
-        gap: 10,
+        gap: 12,
     },
 
     eixoY: {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        height: 185,
-        paddingTop: 32,
+        height: 220,
+        paddingTop: 38,
         paddingBottom: 2,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: "700",
         color: "#1B3B7B",
         textAlign: "right",
@@ -543,7 +545,7 @@ export const TelaN4Styles = {
 
     graficoConversao: {
         position: "relative",
-        height: 185,
+        height: 220,
         display: "flex",
         alignItems: "flex-end",
         borderTop: "1px solid #DCE5EF",
@@ -562,7 +564,7 @@ export const TelaN4Styles = {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        paddingTop: 36,
+        paddingTop: 42,
         pointerEvents: "none",
         zIndex: 0,
     },
@@ -570,29 +572,29 @@ export const TelaN4Styles = {
     linhaBadgesConversao: {
         display: "flex",
         justifyContent: "space-around",
-        padding: "10px 14px 0",
+        padding: "12px 14px 0",
     },
 
     badgePrioridade: {
         display: "inline-block",
-        fontSize: 9.5,
+        fontSize: 11,
         fontWeight: "700",
-        padding: "2px 10px",
+        padding: "3px 12px",
         borderRadius: 10,
         whiteSpace: "nowrap",
     },
 
     conversaoResumo: {
-        fontSize: 11,
+        fontSize: 13,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        gap: 18,
+        gap: 20,
     },
 
     donutPequeno: {
-        width: 170,
-        height: 170,
+        width: 195,
+        height: 195,
         borderRadius: "50%",
         background: "conic-gradient(#35B2A7 0% 34%, #1A5BB8 34% 48%, #35B2A7 48% 100%)",
         display: "flex",
@@ -605,20 +607,20 @@ export const TelaN4Styles = {
         width: "100%",
         display: "flex",
         flexDirection: "column",
-        gap: 12,
+        gap: 14,
     },
 
     legendaConversaoItem: {
         display: "flex",
         alignItems: "center",
         gap: 8,
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: "700",
         color: "#1B3B7B",
     },
 
     legendaTraco: {
-        width: 24,
+        width: 28,
         height: 1.5,
         backgroundColor: "#4A6FA5",
         flexShrink: 0,

@@ -1,4 +1,3 @@
-'
 import Aside from "../aside/aside";
 import Header from "../header/header";
 import { TelaN2Styles } from "./telaN2Styles";
@@ -13,6 +12,7 @@ import {
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { UsuarioContext } from "../../context/UsuarioContext";
+import { gerarResumo } from "../../../services/IAServices";
 import { jwtDecode } from "jwt-decode";
 
 import icone from "../../assets/group.svg";
@@ -51,9 +51,13 @@ export default function TelaN2() {
 
     const [abaSelecionada, setAbaSelecionada] = useState("Todos");
 
+
     const [dadosTickets, setDadosTickets] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
+
+    const [ticketsRecorrentes, setTicketsRecorrentes] = useState([]);
+    const [carregandoRecorrentes, setCarregandoRecorrentes] = useState(false);
 
     const { token } = useContext(UsuarioContext);
     const usuarioNome = token ? jwtDecode(token) : null;
@@ -113,6 +117,8 @@ export default function TelaN2() {
         );
     };
 
+
+
     const obterStatus = (ticket) => {
         const status =
             ticket.idStatusTicketNavigation?.nome ??
@@ -139,62 +145,45 @@ export default function TelaN2() {
         return dataTicket >= dataLimite && dataTicket <= new Date();
     };
 
-    const calcularSLA = (ticket) => {
-        const tipo = normalizarPrioridade(obterPrioridade(ticket));
+const calcularSLA = (ticket) => {
+    const tipo = normalizarPrioridade(obterPrioridade(ticket));
 
-        let horas = null;
+    const status = obterStatus(ticket)
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
 
-        if (tipo === "baixa") {
-            horas = 72;
-        } else if (tipo === "média") {
-            horas = 48;
-        } else if (tipo === "alta") {
-            horas = 24;
-        } else if (tipo === "crítica") {
-            horas = 4;
-        }
+    let horas = null;
 
-        if (!horas || !ticket.dataHora) return null;
+    if (tipo === "baixa") {
+        horas = 72;
+    } else if (tipo === "média") {
+        horas = 48;
+    } else if (tipo === "alta") {
+        horas = 24;
+    } else if (tipo === "crítica") {
+        horas = 4;
+    }
 
-        const abertura = new Date(ticket.dataHora).getTime();
-        if (isNaN(abertura)) return null;
+    if (!horas || !ticket.dataHora) return null;
 
-        const limite = abertura + horas * 60 * 60 * 1000;
+    const abertura = new Date(ticket.dataHora).getTime();
 
-        return {
-            vencido: Date.now() >= limite,
-            limite
-        };
+    if (isNaN(abertura)) return null;
+
+    const limite = abertura + horas * 60 * 60 * 1000;
+
+    const statusIgnoraVencimento =
+        status === "concluido" ||
+        status === "em andamento";
+
+    return {
+        vencido: !statusIgnoraVencimento && Date.now() > limite,
+        limite
     };
+};
 
-    const identificarRecorrentes = (tickets) => {
-        const contagem = {};
-
-        tickets.forEach((ticket) => {
-            const descricao = (
-                ticket.descricao ||
-                ticket.descricaoTicket ||
-                ticket.nome ||
-                ""
-            ).trim().toLowerCase();
-
-            if (descricao) {
-                contagem[descricao] = (contagem[descricao] || 0) + 1;
-            }
-        });
-
-        return tickets.filter((ticket) => {
-            const descricao = (
-                ticket.descricao ||
-                ticket.descricaoTicket ||
-                ticket.nome ||
-                ""
-            ).trim().toLowerCase();
-
-            return descricao && contagem[descricao] > 1;
-        });
-        
-    };
 
     const formatarNumeroTicket = (ticket, index) => {
         if (ticket.numeroTicket) {
@@ -259,8 +248,90 @@ export default function TelaN2() {
         return periodoValido && prioridadeValida && atendenteValido;
     });
 
-    const ticketsRecorrentes = identificarRecorrentes(ticketsFiltrados);
+    useEffect(() => {
+        let ativo = true;
 
+        const buscarRecorrentes = async () => {
+            if (dadosTickets.length === 0) {
+                setTicketsRecorrentes([]);
+                setCarregandoRecorrentes(false);
+                return;
+            }
+
+            try {
+                setCarregandoRecorrentes(true);
+
+                // Aplica os mesmos filtros utilizados na tela
+                const ticketsParaAnalisar = dadosTickets.filter((ticket) => {
+                    const periodoValido = estaNoPeriodo(ticket);
+
+                    const prioridadeValida =
+                        !prioridade ||
+                        normalizarPrioridade(obterPrioridade(ticket)) ===
+                        normalizarPrioridade(prioridade);
+
+                    const atendenteValido =
+                        !atendente ||
+                        obterAtendente(ticket) === atendente;
+
+                    return periodoValido && prioridadeValida && atendenteValido;
+                });
+
+                if (ticketsParaAnalisar.length === 0) {
+                    if (ativo) {
+                        setTicketsRecorrentes([]);
+                    }
+                    return;
+                }
+
+                // Solicita à IA a identificação dos tickets recorrentes
+                const resultadoIA = await gerarResumo(ticketsParaAnalisar);
+
+                const descricoesRecorrentes = (Array.isArray(resultadoIA)
+                    ? resultadoIA
+                    : []
+                )
+                    .map((item) =>
+                        (item.description || item.descricao || "")
+                            .trim()
+                            .toLowerCase()
+                    )
+                    .filter(Boolean);
+
+                // Relaciona as descrições retornadas pela IA aos tickets originais
+                const recorrentes = ticketsParaAnalisar.filter((ticket) => {
+                    const descricao = obterDescricao(ticket)
+                        .trim()
+                        .toLowerCase();
+
+                    return descricoesRecorrentes.includes(descricao);
+                });
+
+                if (ativo) {
+                    setTicketsRecorrentes(recorrentes);
+                }
+
+            } catch (error) {
+                console.error("Erro ao identificar tickets recorrentes pela IA:", error);
+
+                if (ativo) {
+                    setTicketsRecorrentes([]);
+                }
+
+            } finally {
+                if (ativo) {
+                    setCarregandoRecorrentes(false);
+                }
+            }
+        };
+
+        buscarRecorrentes();
+
+        return () => {
+            ativo = false;
+        };
+
+    }, [dadosTickets, periodo, prioridade, atendente]);
     const ticketsNaoAtribuidos = ticketsFiltrados.filter((ticket) => {
         const status = obterStatus(ticket).trim().toLowerCase();
         return status.includes("pendente");
@@ -566,6 +637,10 @@ export default function TelaN2() {
                                 <p style={{ padding: "16px", margin: 0 }}>
                                     Carregando tickets...
                                 </p>
+                            ) : abaSelecionada === "Recorrentes" && carregandoRecorrentes ? (
+                                <p style={{ padding: "16px", margin: 0 }}>
+                                    A IA está analisando os tickets recorrentes...
+                                </p>
                             ) : ticketsExibidos.length === 0 ? (
                                 <p style={{ padding: "16px", margin: 0, color: "#64748B" }}>
                                     Nenhum ticket encontrado.
@@ -699,4 +774,4 @@ export default function TelaN2() {
             </div>
         </div>
     );
-}   '
+}   

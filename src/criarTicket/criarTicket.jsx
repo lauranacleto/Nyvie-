@@ -1,20 +1,16 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useContext } from "react";
 import { Camera } from "lucide-react";
-import { useContext } from "react";
 import { criarTicketStyles } from "./criarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
 import { gerarDescricaoEPrioridadeTicket } from "../../services/IAServices.js";
 import { registrarNotificacaoTicket } from "../../services/notificacaoService.js";
-import Swal from 'sweetalert2';
-import { gerarPrioridadeTicket } from "../../services/IAServices.js";
-import { gerarDescricaoTicket } from "../../services/IAServices.js";
+import Swal from "sweetalert2";
 import Header from "../components/header/header.jsx";
 import Aside from "../components/aside/aside.jsx";
 import { UsuarioContext } from "../context/UsuarioContext.jsx";
 import { jwtDecode } from "jwt-decode";
-
 
 export default function CriarTicket() {
 
@@ -25,7 +21,6 @@ export default function CriarTicket() {
   const [telefone, setTelefone] = useState("");
   const [descricao, setDescricao] = useState("");
   const [previa, setPrevia] = useState(null);
-
 
   const [departamentos, setDepartamentos] = useState([]);
   const [clientes, setClientes] = useState([]);
@@ -40,16 +35,13 @@ export default function CriarTicket() {
   const [arquivo, setArquivo] = useState(null);
   const [idPrioridade, setIdPrioridade] = useState("");
 
-  const { token, setToken } = useContext(UsuarioContext)
+  const { token, setToken } = useContext(UsuarioContext);
 
   const clientesFiltrados = clientes.filter((item) =>
     item.nome?.toLowerCase().includes(cliente.toLowerCase())
   );
 
-
-
   async function buscarDepartamentos() {
-
     try {
       const response = await api.get("/Departamento");
       const dados = await response.data;
@@ -81,6 +73,7 @@ export default function CriarTicket() {
       console.log("Erro ao buscar clientes:", error);
     }
   }
+
   async function buscarStatus() {
     try {
       const response = await api.get("/StatusTicket");
@@ -110,7 +103,6 @@ export default function CriarTicket() {
         nome: novoCliente.trim(),
         telefone: telefoneNumeros
       });
-
 
       const clienteCriado = response.data;
 
@@ -188,7 +180,7 @@ export default function CriarTicket() {
     buscarDepartamentos();
     buscarClientes();
     buscarPrioridades();
-    buscarStatus()
+    buscarStatus();
   }, []);
 
   // Liberar URL da imagem
@@ -220,6 +212,14 @@ export default function CriarTicket() {
 
     setArquivo(imagemSelecionada);
     setPrevia(URL.createObjectURL(imagemSelecionada));
+  }
+
+  // Verifica se o identificador é um GUID válido
+  function ehGuid(valor) {
+    return (
+      typeof valor === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor)
+    );
   }
 
   // Enviar ticket
@@ -259,7 +259,8 @@ export default function CriarTicket() {
     }
 
     try {
-      const usuario = jwtDecode(localStorage.getItem("token"))
+      const usuario = jwtDecode(localStorage.getItem("token"));
+
       if (!idPrioridade || !idStatusPendente) {
         alert("Prioridade ou status não foram carregados.");
         return;
@@ -318,6 +319,7 @@ export default function CriarTicket() {
       setDescricao(descricaoGerada);
 
       const formData = new FormData();
+
       formData.append("Nome", titulo.trim());
       formData.append("Descricao", descricao.trim());
       formData.append("IdCliente", clienteSelecionado.idCliente);
@@ -330,77 +332,90 @@ export default function CriarTicket() {
         formData.append("Imagem", arquivo);
       }
 
+      // Cadastra o ticket
       const response = await api.post("/Ticket", formData);
 
-      // Pega o ID do ticket criado
+      console.log("Resposta do cadastro do ticket:", response.data);
+
+      // Tenta recuperar o ID diretamente da resposta
       let idTicketCriado =
         response.data?.idTicket ||
         response.data?.IdTicket ||
         response.data?.ticket?.idTicket ||
+        response.data?.ticket?.IdTicket ||
         response.data?.data?.idTicket ||
-        (typeof response.data === "string" ? response.data : null);
+        response.data?.data?.IdTicket;
 
-      // Caso o POST não retorne o ID, procura o ticket na API
-      if (!idTicketCriado) {
+      // Só aceita a resposta se for um GUID válido
+      if (!ehGuid(idTicketCriado) && ehGuid(response.data)) {
+        idTicketCriado = response.data;
+      }
 
+      // Se não recebeu um GUID, procura o ticket cadastrado
+      if (!ehGuid(idTicketCriado)) {
         try {
-
           const listaTickets = await api.get("/Ticket");
 
           const tickets = Array.isArray(listaTickets.data)
             ? listaTickets.data
-            : [];
+            : Array.isArray(listaTickets.data?.data)
+              ? listaTickets.data.data
+              : [];
 
           const ticketEncontrado = tickets
-            .filter((ticket) =>
-              ticket.nome?.trim().toLowerCase() ===
-              titulo.trim().toLowerCase() &&
-              String(
+            .filter((ticket) => {
+              const nomeTicket = ticket.nome || ticket.Nome;
+
+              const usuarioTicket =
                 ticket.idUsuario ||
-                ticket.idUsuarioNavigation?.idUsuario ||
-                ""
-              ) === String(usuario.jti)
-            )
+                ticket.IdUsuario ||
+                ticket.idUsuarioNavigation?.idUsuario;
+
+              const id =
+                ticket.idTicket ||
+                ticket.IdTicket;
+
+              return (
+                nomeTicket?.trim().toLowerCase() ===
+                  titulo.trim().toLowerCase() &&
+                String(usuarioTicket) === String(usuario.jti) &&
+                ehGuid(id)
+              );
+            })
             .sort((a, b) =>
-              new Date(b.dataHora || 0).getTime() -
-              new Date(a.dataHora || 0).getTime()
-            )[0];
+              new Date(b.dataHora || b.DataHora || 0).getTime() -
+              new Date(a.dataHora || a.DataHora || 0).getTime()
+            );
 
           idTicketCriado =
-            ticketEncontrado?.idTicket ||
-            ticketEncontrado?.IdTicket;
+            ticketEncontrado[0]?.idTicket ||
+            ticketEncontrado[0]?.IdTicket ||
+            null;
 
         } catch (erroBuscaTicket) {
-
           console.error(
             "Não foi possível localizar o ID do ticket:",
-            erroBuscaTicket
+            erroBuscaTicket.response?.data || erroBuscaTicket.message
           );
-
         }
       }
 
-      // Envia a notificação para o Swagger
-      if (idTicketCriado) {
+      // Envia a notificação somente se encontrou um GUID válido
+      if (ehGuid(idTicketCriado)) {
+        console.log("ID verdadeiro do ticket:", idTicketCriado);
 
         await registrarNotificacaoTicket({
-
           idTicket: idTicketCriado,
-
           idUsuario: usuario.jti,
-
-          tipo: "Criar",   // <-- ADICIONE ESTA LINHA
-
-          descricao: `O ticket "${titulo.trim()}" foi criado com sucesso.`
-
+          tipo: "Criar",
+          descricao: `O ticket "${titulo.trim()}" foi criado.`
         });
 
       } else {
-
-        console.warn(
-          "Ticket criado, mas não foi possível obter seu ID."
+        console.error(
+          "Ticket cadastrado, mas não foi possível recuperar seu GUID.",
+          idTicketCriado
         );
-
       }
 
       alert("Ticket cadastrado com sucesso!");
@@ -417,7 +432,10 @@ export default function CriarTicket() {
       setArquivo(null);
 
     } catch (error) {
-      console.error("Erro ao cadastrar ticket:", error);
+      console.error(
+        "Erro ao cadastrar ticket:",
+        error.response?.data || error.message
+      );
     }
   }
 
@@ -733,7 +751,6 @@ export default function CriarTicket() {
                           paddingTop: "11px",
                           borderTop: "1px solid #E8EEF5"
                         }}>
-
 
                           <button
                             type="button"

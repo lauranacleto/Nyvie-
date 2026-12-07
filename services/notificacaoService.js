@@ -1,7 +1,8 @@
+
 import api from "./services.js";
-// NAO TO PEGANDO DO MEU SWAGGER
-// Nomes dos tipos de notificação. Não usamos mais o ID (GUID) fixo, porque ele
-// é diferente em cada banco de dados. O ID é descoberto pelo NOME na API.
+
+// Os IDs são diferentes em cada banco de dados.
+// Por isso, são descobertos pelo nome na API.
 export const TIPOS_NOTIFICACAO = {
     CRIAR: "Criar",
     EDITAR: "Editar",
@@ -9,15 +10,19 @@ export const TIPOS_NOTIFICACAO = {
     GERAL: "Geral",
 };
 
-// Guarda o ID de cada tipo já encontrado para não consultar a API toda vez
+// Guarda o ID de cada tipo já encontrado
 const cacheIdsTipo = {};
 
-const normalizar = (texto = "") => String(texto).trim().toLowerCase();
+const normalizar = (texto = "") =>
+    String(texto).trim().toLowerCase();
 
 // Procura o tipo pelo nome na API
 async function buscarTipoPorNome(nomeTipo) {
     const resposta = await api.get("/TipoNotificacao");
-    const lista = Array.isArray(resposta.data) ? resposta.data : [];
+
+    const lista = Array.isArray(resposta.data)
+        ? resposta.data
+        : [];
 
     const encontrado = lista.find(
         (item) => normalizar(item.nome) === normalizar(nomeTipo)
@@ -26,31 +31,39 @@ async function buscarTipoPorNome(nomeTipo) {
     return encontrado?.idTipoNotificacao || encontrado?.id || null;
 }
 
-// Devolve o ID do tipo. Se o tipo ainda não existir no banco desta máquina,
-// cadastra automaticamente (POST /TipoNotificacao) e busca de novo.
+// Devolve o ID do tipo.
+// Se ainda não existir, tenta cadastrá-lo automaticamente.
 async function obterIdTipo(nomeTipo) {
-    if (cacheIdsTipo[nomeTipo]) return cacheIdsTipo[nomeTipo];
+    if (cacheIdsTipo[nomeTipo]) {
+        return cacheIdsTipo[nomeTipo];
+    }
 
     let id = await buscarTipoPorNome(nomeTipo);
 
     if (!id) {
         try {
-            await api.post("/TipoNotificacao", { nome: nomeTipo });
+            await api.post("/TipoNotificacao", {
+                nome: nomeTipo
+            });
+
             id = await buscarTipoPorNome(nomeTipo);
+
         } catch (error) {
             console.error(
-                `Não foi possível cadastrar o tipo de notificação "${nomeTipo}":`,
+                `Não foi possível cadastrar o tipo "${nomeTipo}":`,
                 error.response?.data || error.message
             );
         }
     }
 
-    if (id) cacheIdsTipo[nomeTipo] = id;
+    if (id) {
+        cacheIdsTipo[nomeTipo] = id;
+    }
 
     return id;
 }
 
-// Função responsável por enviar a notificação para a API
+// Registra uma notificação na API
 export async function registrarNotificacaoTicket({
     idTicket,
     idUsuario,
@@ -58,33 +71,44 @@ export async function registrarNotificacaoTicket({
     tipo = TIPOS_NOTIFICACAO.GERAL,
 }) {
     if (!idTicket || !idUsuario || !descricao?.trim()) {
-        console.warn("Dados obrigatórios da notificação não informados.");
+        console.warn(
+            "Dados obrigatórios da notificação não informados.",
+            { idTicket, idUsuario, tipo }
+        );
+
         return false;
     }
 
     try {
-        const tipoNotificacaoId = await obterIdTipo(tipo);
+        const idTipoNotificacao = await obterIdTipo(tipo);
 
-        if (!tipoNotificacaoId) {
-            console.warn(`Tipo de notificação "${tipo}" não encontrado na API.`);
+        if (!idTipoNotificacao) {
+            console.warn(
+                `Tipo de notificação "${tipo}" não encontrado na API.`
+            );
+
             return false;
         }
 
         await api.post("/Notificacao", {
-            tipoNotificacaoId,
+            tipoNotificacaoId: idTipoNotificacao,
             idTicket,
             idUsuario,
-            descricao: descricao.trim().slice(0, 500), // limite da coluna Descricao
+            descricao: descricao.trim().slice(0, 500),
         });
 
         console.log("Notificação enviada com sucesso!");
+
         return true;
 
     } catch (error) {
+        console.error("Erro ao enviar notificação!");
         console.error(
-            "Erro ao enviar notificação:",
-            error.response?.data || error.message
+            "Detalhes da API:",
+            JSON.stringify(error.response?.data, null, 2)
         );
+        console.error("Status HTTP:", error.response?.status);
+        console.error("Mensagem:", error.message);
 
         return false;
     }

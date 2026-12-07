@@ -4,7 +4,6 @@ import Header from "../header/header";
 import { TelaN3Styles } from "./telan3Styles";
 import { UsuarioContext } from "../../context/UsuarioContext";
 
-
 import icone from "../../assets/group.svg";
 import iconTicket from "../../assets/ticket.svg";
 import iconTicketDS from "../../assets/check.svg";
@@ -38,9 +37,9 @@ export default function TelaN3() {
 
     const [atendente, setAtendente] = useState("");
     const [listaAtendente, setListaAtendente] = useState([]);
-    const [ticketResolvido, setTicketResolvido] = useState([]);
     const [dadosTickets, setDadosTickets] = useState([]);
     const [ticketsRecorrentes, setTicketsRecorrentes] = useState([]);
+    const [carregandoRecorrentes, setCarregandoRecorrentes] = useState(false);
 
     const { token } = useContext(UsuarioContext);
 
@@ -51,42 +50,29 @@ export default function TelaN3() {
     const getTickets = async () => {
         try {
             const response = await api.get("/Ticket");
-            const dados = response.data;
-
-            setDadosTickets(dados);
-
-            // Identifica os tickets recorrentes através da IA
-            const recorrentes = await gerarResumo(dados);
-
-            setTicketsRecorrentes(
-                Array.isArray(recorrentes) ? recorrentes : []
-            );
-
+            setDadosTickets(response.data);
         } catch (error) {
-            console.error("Erro ao buscar tickets ou identificar recorrentes:", error);
-            setTicketsRecorrentes([]);
+            console.error("Erro ao buscar tickets:", error);
+            setDadosTickets([]);
         }
     };
 
     const getAtendentes = async () => {
         try {
             const response = await api.get("/Usuario");
-            const dados = await response.data
-            setListaAtendente(dados);
+            setListaAtendente(response.data);
         } catch (error) {
-            console.error("Erro ao buscar: ", error);
+            console.error("Erro ao buscar:", error);
         }
     };
 
-
     useEffect(() => {
-        getAtendentes(),
-            getTickets()
+        getAtendentes();
+        getTickets();
     }, []);
 
     const ticketsFiltrados = dadosTickets.filter((ticket) => {
 
-        // Período
         const dataTicket = new Date(ticket.dataHora);
         const dataLimite = new Date();
 
@@ -94,8 +80,6 @@ export default function TelaN3() {
 
         if (dataTicket < dataLimite) return false;
 
-
-        // Prioridade
         if (prioridade) {
             const prioridades = {
                 alta: "P3.Alto",
@@ -108,14 +92,13 @@ export default function TelaN3() {
             }
         }
 
-
-        // Atendente
-        if (atendente && ticket.idUsuario !== atendente) {
+        if (
+            atendente &&
+            String(ticket.idUsuario) !== String(atendente)
+        ) {
             return false;
         }
 
-
-        // Serviço / Departamento
         if (servico) {
             const departamento = ticket.idDepartamentoNavigation?.nome;
 
@@ -135,47 +118,142 @@ export default function TelaN3() {
     });
 
     useEffect(() => {
+        let ativo = true;
+
         const buscarRecorrentes = async () => {
-            const recorrentes = await gerarResumo(dadosTickets);
+            if (dadosTickets.length === 0) {
+                setTicketsRecorrentes([]);
+                setCarregandoRecorrentes(false);
+                return;
+            }
 
-            setTicketsRecorrentes(
-                Array.isArray(recorrentes) ? recorrentes : []
-            );
+            try {
+                setCarregandoRecorrentes(true);
+
+                const dataLimite = new Date();
+                dataLimite.setDate(dataLimite.getDate() - Number(periodo));
+
+                const ticketsParaAnalisar = dadosTickets.filter((ticket) => {
+                    const dataTicket = new Date(ticket.dataHora);
+
+                    if (dataTicket < dataLimite) return false;
+
+                    if (prioridade) {
+                        const prioridades = {
+                            alta: "P3.Alto",
+                            média: "P2.Média",
+                            baixa: "P1.Baixa"
+                        };
+
+                        if (
+                            ticket.idPrioridadeNavigation?.nome !==
+                            prioridades[prioridade]
+                        ) {
+                            return false;
+                        }
+                    }
+
+                    if (
+                        atendente &&
+                        String(ticket.idUsuario) !== String(atendente)
+                    ) {
+                        return false;
+                    }
+
+                    if (servico) {
+                        const departamento =
+                            ticket.idDepartamentoNavigation?.nome || "";
+
+                        if (
+                            servico === "1" &&
+                            !departamento.includes("SOC")
+                        ) {
+                            return false;
+                        }
+
+                        if (
+                            (servico === "2" || servico === "3") &&
+                            !departamento.includes("NOC")
+                        ) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                });
+
+                if (ticketsParaAnalisar.length === 0) {
+                    if (ativo) setTicketsRecorrentes([]);
+                    return;
+                }
+
+                const resultadoIA = await gerarResumo(ticketsParaAnalisar);
+
+                const descricoesRecorrentes = (
+                    Array.isArray(resultadoIA) ? resultadoIA : []
+                )
+                    .map((item) =>
+                        (item.description || item.descricao || "")
+                            .trim()
+                            .toLowerCase()
+                    )
+                    .filter(Boolean);
+
+                const recorrentes = ticketsParaAnalisar.filter((ticket) => {
+                    const descricao = (
+                        ticket.descricao ||
+                        ticket.descricaoTicket ||
+                        ticket.nome ||
+                        ""
+                    )
+                        .trim()
+                        .toLowerCase();
+
+                    return descricoesRecorrentes.includes(descricao);
+                });
+
+                if (ativo) {
+                    setTicketsRecorrentes(recorrentes);
+                }
+
+            } catch (error) {
+                console.error("Erro ao identificar recorrentes:", error);
+
+                if (ativo) {
+                    setTicketsRecorrentes([]);
+                }
+
+            } finally {
+                if (ativo) {
+                    setCarregandoRecorrentes(false);
+                }
+            }
         };
 
-        if (dadosTickets.length > 0) {
-            buscarRecorrentes();
-        }
-    }, [dadosTickets]);
+        buscarRecorrentes();
 
-
-
-    const desempenhoAtendentes = listaAtendente.map((atendente) => {
-
-        const ticketsDoAtendente = ticketsFiltrados.filter(
-            (ticket) =>
-                String(ticket.idUsuario) === String(atendente.idUsuario)
-        );
-
-        const resolvidos = ticketsDoAtendente.filter((ticket) => {
-            const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
-
-            return status === "concluído" || status === "concluido";
-        });
-
-        const slaCumprido = ticketsDoAtendente.length > 0
-            ? Math.round((resolvidos.length / ticketsDoAtendente.length) * 100)
-            : 0;
-
-        return {
-            ...atendente,
-            ticketsResolvidos: resolvidos.length,
-            slaCumprido
+        return () => {
+            ativo = false;
         };
-    });
 
+    }, [dadosTickets, periodo, prioridade, atendente, servico]);
+
+    // Normaliza o status recebido do Backend
+    function normalizarStatus(status) {
+        return status
+            ?.trim()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    // Limite de SLA de acordo com a prioridade
     function obterLimiteSLA(item) {
         const horas = {
+            "Baixa": 72,
+            "Média": 48,
+            "Alta": 24,
+            "Crítico": 4,
             "P1.Baixa": 72,
             "P2.Média": 48,
             "P3.Alto": 24,
@@ -189,10 +267,44 @@ export default function TelaN3() {
 
         const abertura = new Date(item.dataHora).getTime();
 
+        if (isNaN(abertura)) return null;
+
         return abertura + prazo * 60 * 60 * 1000;
     }
 
+    // Verifica se o ticket está dentro do SLA
+    function ticketConsideradoDentroSLA(item) {
+        const status = normalizarStatus(
+            item.idStatusTicketNavigation?.nome
+        );
+
+        if (
+            status === "concluido" ||
+            status === "em andamento"
+        ) {
+            return true;
+        }
+
+        const limite = obterLimiteSLA(item);
+
+        if (!limite) return false;
+
+        return Date.now() <= limite;
+    }
+
+    // Calcula o resultado do SLA
     function calcularSLA(item) {
+        const status = normalizarStatus(
+            item.idStatusTicketNavigation?.nome
+        );
+
+        if (
+            status === "concluido" ||
+            status === "em andamento"
+        ) {
+            return "Dentro do SLA";
+        }
+
         const limite = obterLimiteSLA(item);
 
         if (!limite) return "N/A";
@@ -207,6 +319,7 @@ export default function TelaN3() {
         return `${h}h ${m}min`;
     }
 
+    // Calcula o tempo excedido do SLA
     function calcularTempoExcedido(item) {
         const limite = obterLimiteSLA(item);
 
@@ -222,38 +335,91 @@ export default function TelaN3() {
         return `${horas}h ${minutos}min`;
     }
 
+    // Desempenho dos atendentes
+    const desempenhoAtendentes = listaAtendente.map((atendente) => {
 
+        const ticketsDoAtendente = ticketsFiltrados.filter(
+            (ticket) =>
+                String(ticket.idUsuario) === String(atendente.idUsuario)
+        );
+
+        const resolvidos = ticketsDoAtendente.filter((ticket) => {
+            const status = normalizarStatus(
+                ticket.idStatusTicketNavigation?.nome
+            );
+
+            return status === "concluido";
+        });
+
+        const dentroSLA = ticketsDoAtendente.filter((ticket) => {
+            return ticketConsideradoDentroSLA(ticket);
+        });
+
+        const slaCumprido = ticketsDoAtendente.length > 0
+            ? Math.round(
+                (dentroSLA.length / ticketsDoAtendente.length) * 100
+            )
+            : 0;
+
+        return {
+            ...atendente,
+            ticketsResolvidos: resolvidos.length,
+            slaCumprido
+        };
+    });
+
+    // Tickets fora do SLA
     const ticketsSlaExcedido = ticketsFiltrados.filter((ticket) => {
-
-        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
-
-        if (status === "concluído" || status === "concluido") {
-            return false;
-        }
-
         return calcularSLA(ticket) === "Vencido";
     });
 
+    // Tickets dentro do SLA
     const ticketsDentroSla = ticketsFiltrados.filter((ticket) => {
-        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
-
-        return status === "concluído" || status === "concluido";
+        return ticketConsideradoDentroSLA(ticket);
     });
 
-    const ticketsTransferidos = ticketsFiltrados.filter((ticket) => {
-        const status = ticket.idStatusTicketNavigation?.nome?.toLowerCase();
+    console.table(ticketsFiltrados.map((ticket) => ({
+        ticket: ticket.nome,
+        dataAbertura: ticket.dataHora,
+        prioridade: ticket.idPrioridadeNavigation?.nome,
+        limiteSLA: obterLimiteSLA(ticket)
+            ? new Date(obterLimiteSLA(ticket)).toLocaleString()
+            : "Sem limite",
+        resultadoSLA: calcularSLA(ticket),
+        status: ticket.idStatusTicketNavigation?.nome
+    })));
 
-        return status !== "concluído" && status !== "concluido";
+    // TAXA DE CONVERSÃO
+    // Tickets concluídos: somente status concluído
+    const ticketsResolvidos = ticketsFiltrados.filter((ticket) => {
+        const status = normalizarStatus(
+            ticket.idStatusTicketNavigation?.nome
+        );
+
+        return status === "concluido";
+    });
+
+    // Todos os tickets que não estão concluídos
+    const ticketsTransferidos = ticketsFiltrados.filter((ticket) => {
+        const status = normalizarStatus(
+            ticket.idStatusTicketNavigation?.nome
+        );
+
+        return status !== "concluido";
     });
 
     const totalTickets = ticketsFiltrados.length;
 
     const porcentagemTransferidos = totalTickets > 0
-        ? Math.round((ticketsTransferidos.length / totalTickets) * 100)
+        ? Math.round(
+            (ticketsTransferidos.length / totalTickets) * 100
+        )
         : 0;
 
     const porcentagemResolvidos = totalTickets > 0
-        ? Math.round((ticketsDentroSla.length / totalTickets) * 100)
+        ? Math.round(
+            (ticketsResolvidos.length / totalTickets) * 100
+        )
         : 0;
 
     const corPrioridade = (nome) => {
@@ -462,14 +628,11 @@ export default function TelaN3() {
                             <div style={TelaN3Styles.dados}>
 
                                 {/* Total de Tickets */}
-
                                 <section style={TelaN3Styles.dadosTt}>
-
                                     <div style={{
                                         display: "flex",
                                         height: "100%"
                                     }}>
-
                                         <div style={{
                                             backgroundColor: "#0A3882",
                                             width: "6px",
@@ -477,62 +640,31 @@ export default function TelaN3() {
                                         }} />
 
                                         <div style={TelaN3Styles.cardContent}>
-
                                             <div style={TelaN3Styles.cardMain}>
-
                                                 <div style={TelaN3Styles.cardIcon}>
-                                                    <img
-                                                        src={iconTicket}
-                                                        alt="ticket"
-                                                        width={80}
-                                                        height={80}
-                                                    />
+                                                    <img src={iconTicket} alt="ticket" width={80} height={80} />
                                                 </div>
 
                                                 <div style={TelaN3Styles.cardInfo}>
-
-                                                    <p style={TelaN3Styles.cardTitle}>
-                                                        Total de tickets
-                                                    </p>
-
-                                                    <h3 style={TelaN3Styles.cardValue}>
-                                                        {dadosTickets.length}
-                                                    </h3>
-
+                                                    <p style={TelaN3Styles.cardTitle}>Total de tickets</p>
+                                                    <h3 style={TelaN3Styles.cardValue}>{ticketsFiltrados.length}</h3>
                                                 </div>
-
                                             </div>
 
                                             <div style={TelaN3Styles.cardTrend}>
-
-                                                <img
-                                                    src={seta}
-                                                    alt="seta"
-                                                    width={15}
-                                                    height={15}
-                                                />
-
-                                                <p style={TelaN3Styles.cardTrendText}>
-                                                    Todos os tickets encontrados
-                                                </p>
-
+                                                <img src={seta} alt="seta" width={15} height={15} />
+                                                <p style={TelaN3Styles.cardTrendText}>Todos os tickets encontrados</p>
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 </section>
 
                                 {/* Dentro do SLA */}
-
                                 <section style={TelaN3Styles.dadosDSla}>
-
                                     <div style={{
                                         display: "flex",
                                         height: "100%"
                                     }}>
-
                                         <div style={{
                                             backgroundColor: "#026C60",
                                             width: "6px",
@@ -540,62 +672,31 @@ export default function TelaN3() {
                                         }} />
 
                                         <div style={TelaN3Styles.cardContent}>
-
                                             <div style={TelaN3Styles.cardMain}>
-
                                                 <div style={TelaN3Styles.cardIcon}>
-                                                    <img
-                                                        src={iconTicketDS}
-                                                        alt="dentro do SLA"
-                                                        width={80}
-                                                        height={80}
-                                                    />
+                                                    <img src={iconTicketDS} alt="dentro do SLA" width={80} height={80} />
                                                 </div>
 
                                                 <div style={TelaN3Styles.cardInfo}>
-
-                                                    <p style={TelaN3Styles.cardTitle}>
-                                                        Dentro do SLA
-                                                    </p>
-
-                                                    <h3 style={TelaN3Styles.cardValue}>
-                                                        {ticketsDentroSla.length}
-                                                    </h3>
-
+                                                    <p style={TelaN3Styles.cardTitle}>Dentro do SLA</p>
+                                                    <h3 style={TelaN3Styles.cardValue}>{ticketsDentroSla.length}</h3>
                                                 </div>
-
                                             </div>
 
                                             <div style={TelaN3Styles.cardTrend}>
-
-                                                <img
-                                                    src={setaG}
-                                                    alt="seta"
-                                                    width={15}
-                                                    height={15}
-                                                />
-
-                                                <p style={TelaN3Styles.cardTrendText}>
-                                                    Tickets dentro do prazo de entrega
-                                                </p>
-
+                                                <img src={setaG} alt="seta" width={15} height={15} />
+                                                <p style={TelaN3Styles.cardTrendText}>Tickets dentro do prazo de entrega</p>
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 </section>
 
                                 {/* Fora do SLA */}
-
                                 <section style={TelaN3Styles.dadosFSla}>
-
                                     <div style={{
                                         display: "flex",
                                         height: "100%"
                                     }}>
-
                                         <div style={{
                                             backgroundColor: "#AF0025",
                                             width: "6px",
@@ -603,62 +704,31 @@ export default function TelaN3() {
                                         }} />
 
                                         <div style={TelaN3Styles.cardContent}>
-
                                             <div style={TelaN3Styles.cardMain}>
-
                                                 <div style={TelaN3Styles.cardIcon}>
-                                                    <img
-                                                        src={iconTicketTFS}
-                                                        alt="fora do SLA"
-                                                        width={80}
-                                                        height={80}
-                                                    />
+                                                    <img src={iconTicketTFS} alt="fora do SLA" width={80} height={80} />
                                                 </div>
 
                                                 <div style={TelaN3Styles.cardInfo}>
-
-                                                    <p style={TelaN3Styles.cardTitle}>
-                                                        Fora do SLA
-                                                    </p>
-
-                                                    <h3 style={TelaN3Styles.cardValue}>
-                                                        {ticketsSlaExcedido.length}
-                                                    </h3>
-
+                                                    <p style={TelaN3Styles.cardTitle}>Fora do SLA</p>
+                                                    <h3 style={TelaN3Styles.cardValue}>{ticketsSlaExcedido.length}</h3>
                                                 </div>
-
                                             </div>
 
                                             <div style={TelaN3Styles.cardTrend}>
-
-                                                <img
-                                                    src={setaR}
-                                                    alt="seta"
-                                                    width={15}
-                                                    height={15}
-                                                />
-
-                                                <p style={TelaN3Styles.cardTrendText}>
-                                                    Tickets fora do prazo de entrega
-                                                </p>
-
+                                                <img src={setaR} alt="seta" width={15} height={15} />
+                                                <p style={TelaN3Styles.cardTrendText}>Tickets fora do prazo de entrega</p>
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 </section>
 
                                 {/* Tickets Recorrentes */}
-
                                 <section style={TelaN3Styles.dadosTR}>
-
                                     <div style={{
                                         display: "flex",
                                         height: "100%"
                                     }}>
-
                                         <div style={{
                                             backgroundColor: "#C9A801",
                                             width: "6px",
@@ -666,76 +736,41 @@ export default function TelaN3() {
                                         }} />
 
                                         <div style={TelaN3Styles.cardContent}>
-
                                             <div style={TelaN3Styles.cardMain}>
-
                                                 <div style={TelaN3Styles.cardIcon}>
-                                                    <img
-                                                        src={iconTicketTR}
-                                                        alt="tickets recorrentes"
-                                                        width={80}
-                                                        height={80}
-                                                    />
+                                                    <img src={iconTicketTR} alt="tickets recorrentes" width={80} height={80} />
                                                 </div>
 
                                                 <div style={TelaN3Styles.cardInfo}>
-
-                                                    <p style={TelaN3Styles.cardTitle}>
-                                                        Recorrentes
-                                                    </p>
-
-                                                    <h3 style={TelaN3Styles.cardValue}>
-                                                        {ticketsRecorrentes.length}
-                                                    </h3>
-
+                                                    <p style={TelaN3Styles.cardTitle}>Recorrentes</p>
+                                                    <h3 style={TelaN3Styles.cardValue}>{ticketsRecorrentes.length}</h3>
                                                 </div>
-
                                             </div>
 
                                             <div style={TelaN3Styles.cardTrend}>
-
-                                                <img
-                                                    src={setaY}
-                                                    alt="seta"
-                                                    width={15}
-                                                    height={15}
-                                                />
-
-                                                <p style={TelaN3Styles.cardTrendText}>
-                                                    Tickets que são recorrentes
-                                                </p>
-
+                                                <img src={setaY} alt="seta" width={15} height={15} />
+                                                <p style={TelaN3Styles.cardTrendText}>Tickets que são recorrentes</p>
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 </section>
 
                             </div>
 
                             {/* Taxa de Conversão */}
-
                             <div style={TelaN3Styles.quadroTaxa}>
-
                                 <section style={TelaN3Styles.taxaDC}>
-
                                     <div style={{
                                         display: "flex",
                                         height: "100%"
                                     }}>
-
                                         <div style={TelaN3Styles.conteudoTaxa}>
-
                                             <h3 style={TelaN3Styles.tituloTaxa}>
                                                 Taxa de conversão
                                             </h3>
 
                                             <div style={TelaN3Styles.dadosTaxa}>
-
                                                 <div style={TelaN3Styles.graficoTaxa}>
-
                                                     <img
                                                         src={graphic}
                                                         alt="Gráfico de conversão"
@@ -745,13 +780,10 @@ export default function TelaN3() {
                                                             objectFit: "contain"
                                                         }}
                                                     />
-
                                                 </div>
 
                                                 <div style={TelaN3Styles.indicadoresTaxa}>
-
                                                     <div style={TelaN3Styles.indicadorTaxa}>
-
                                                         <h2 style={TelaN3Styles.valorTaxa}>
                                                             {porcentagemTransferidos}%
                                                         </h2>
@@ -760,7 +792,6 @@ export default function TelaN3() {
                                                             Transferidos para<br />
                                                             o próximo mês
                                                         </p>
-
                                                     </div>
 
                                                     <p style={TelaN3Styles.quantidadeTaxa}>
@@ -770,7 +801,6 @@ export default function TelaN3() {
                                                     <div style={TelaN3Styles.divisorTaxa} />
 
                                                     <div style={TelaN3Styles.indicadorTaxa}>
-
                                                         <h2 style={TelaN3Styles.valorTaxa}>
                                                             {porcentagemResolvidos}%
                                                         </h2>
@@ -779,23 +809,16 @@ export default function TelaN3() {
                                                             Resolvidos no<br />
                                                             mesmo mês
                                                         </p>
-
                                                     </div>
 
                                                     <p style={TelaN3Styles.quantidadeTaxa}>
-                                                        ({ticketsDentroSla.length} / {totalTickets})
+                                                        ({ticketsResolvidos.length} / {totalTickets})
                                                     </p>
-
                                                 </div>
-
                                             </div>
-
                                         </div>
-
                                     </div>
-
                                 </section>
-
                             </div>
 
                         </div>
@@ -803,53 +826,29 @@ export default function TelaN3() {
                     </div>
 
                     {/* TABELAS */}
-
                     <div style={TelaN3Styles.areaTabelas}>
 
                         {/* Desempenho dos Atendentes */}
-
                         <div style={TelaN3Styles.caixaDesempenho}>
-
                             <h3 style={TelaN3Styles.tituloTabela}>
                                 Desempenho dos atendentes
                             </h3>
 
                             <table style={TelaN3Styles.tabela}>
-
                                 <thead style={TelaN3Styles.cabecalho}>
-
                                     <tr>
-                                        <th style={TelaN3Styles.coluna}>
-                                            Atendente
-                                        </th>
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            Tickets resolvidos
-                                        </th>
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            SLA cumprido
-                                        </th>
-
-                                        {/* <th style={TelaN3Styles.coluna}>
-                                            Tempo médio - resposta
-                                        </th> */}
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            Departamento
-                                        </th>
+                                        <th style={TelaN3Styles.coluna}>Atendente</th>
+                                        <th style={TelaN3Styles.coluna}>Tickets resolvidos</th>
+                                        <th style={TelaN3Styles.coluna}>SLA cumprido</th>
+                                        <th style={TelaN3Styles.coluna}>Departamento</th>
                                     </tr>
-
                                 </thead>
 
                                 <tbody>
-
                                     {desempenhoAtendentes.map((atendente) => (
                                         <tr key={atendente.idUsuario} style={TelaN3Styles.linhaTabela}>
-
                                             <td style={TelaN3Styles.celulaAtendente}>
                                                 <div style={TelaN3Styles.infoAtendente}>
-
                                                     {atendente.foto ? (
                                                         <img
                                                             src={atendente.foto}
@@ -857,13 +856,10 @@ export default function TelaN3() {
                                                             style={TelaN3Styles.imagemAtendente}
                                                         />
                                                     ) : (
-                                                        <div style={TelaN3Styles.avatarFallback}>
-
-                                                        </div>
+                                                        <div style={TelaN3Styles.avatarFallback}></div>
                                                     )}
 
                                                     <span>{atendente.nome}</span>
-
                                                 </div>
                                             </td>
 
@@ -875,62 +871,36 @@ export default function TelaN3() {
                                                 {atendente.slaCumprido}%
                                             </td>
 
-                                            {/* <td style={TelaN3Styles.colunaDesempenho}>
-                                                {atendente.tempoMedio ?? "--"}
-                                            </td> */}
-
                                             <td style={TelaN3Styles.colunaDesempenho}>
                                                 <span style={TelaN3Styles.departamentos}>
                                                     {atendente.idDepartamentoNavigation?.nome ?? "--"}
                                                 </span>
                                             </td>
-
                                         </tr>
                                     ))}
-
                                 </tbody>
-
                             </table>
-
                         </div>
 
                         {/* SLA Excedido */}
-
                         <div style={TelaN3Styles.caixaSla}>
-
-
                             <h3 style={TelaN3Styles.tituloTabela}>
                                 SLA Excedido (últimos 7 dias)
                             </h3>
 
                             <table style={TelaN3Styles.tabela}>
-
                                 <thead style={TelaN3Styles.cabecalho}>
-
                                     <tr>
-                                        <th style={TelaN3Styles.coluna}>
-                                            #Ticket
-                                        </th>
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            Cliente
-                                        </th>
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            Tempo excedido
-                                        </th>
-
-                                        <th style={TelaN3Styles.coluna}>
-                                            Prioridade
-                                        </th>
+                                        <th style={TelaN3Styles.coluna}>#Ticket</th>
+                                        <th style={TelaN3Styles.coluna}>Cliente</th>
+                                        <th style={TelaN3Styles.coluna}>Tempo excedido</th>
+                                        <th style={TelaN3Styles.coluna}>Prioridade</th>
                                     </tr>
-
                                 </thead>
 
                                 <tbody>
                                     {ticketsSlaExcedido.map((ticket) => (
                                         <tr key={ticket.id} style={TelaN3Styles.linhaTabela}>
-
                                             <td style={TelaN3Styles.coluna}>
                                                 <strong>#{ticket.nome}</strong>
                                             </td>
@@ -970,12 +940,10 @@ export default function TelaN3() {
                                                     {ticket.idPrioridadeNavigation?.nome ?? "--"}
                                                 </span>
                                             </td>
-
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
-
                         </div>
 
                     </div>

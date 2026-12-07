@@ -4,35 +4,58 @@ import Swal from "sweetalert2";
 
 const API_KEY = "";
 
+
 export const gerarResumo = async (listaTickets) => {
   try {
+    const ticketsParaIA = listaTickets.map((ticket) => ({
+      descricao: ticket.descricao,
+      idTicket: ticket.idTicket
+    }));
+
     const resposta = await api.post(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         model: "openai/gpt-oss-120b",
-        temperature: 0.2,
+        temperature: 0,
         messages: [
           {
-            role: "user",
+            role: "system",
             content: `
-              Identifique os tickets recorrentes considerando o local
-              e a quantidade de tickets com o mesmo problema.
+Você é um analisador de recorrência de tickets de suporte técnico.
 
-              Tickets:
-              ${JSON.stringify(
-                listaTickets.map(ticket => ({
-                  descricao: ticket.descricao,
-                  idTicket: ticket.idTicket
-                }))
-              )}
+Sua tarefa é identificar tickets que representam o mesmo problema
+ocorrido no mesmo local.
 
-              ${JSON.stringify(listaTickets.map(ticket => ({ descricao: ticket.descricao, idTicket: ticket.idTicket })))}
+REGRAS OBRIGATÓRIAS:
 
-              retorne com apenas os recorrentes em uma lista dos tickets com a descriação e o seu id GUID
+1. Só considere um grupo recorrente quando houver DOIS OU MAIS tickets.
+2. Os tickets precisam apresentar um problema semelhante.
+3. Os tickets precisam mencionar um local proximo ou problemas muito parecidos.
+4. Tickets com descrições diferentes não devem ser agrupados apenas por palavras parecidas.
+5. Não considere todos os tickets recorrentes por padrão.
+6. Não invente informações sobre problemas ou locais.
+7. Retorne todos os tickets que pertencem a grupos que realmente atendem às regras.
+8. Preserve exatamente o idTicket e a descricao originais.
 
-              a estrutura json deve manter o mesmo padrão enviado acima, desde a nomenclatura de campos até o tipo de dado de cada um deles
-            `,
+RETORNE EXCLUSIVAMENTE um array JSON válido, sem Markdown,
+sem explicações e sem texto adicional.
+
+Formato:
+[
+  {
+    "descricao": "Descrição original",
+    "idTicket": "GUID original"
+  }
+]
+
+Se não houver recorrências, retorne exatamente:
+[]
+            `
           },
+          {
+            role: "user",
+            content: JSON.stringify(ticketsParaIA)
+          }
         ],
       },
       {
@@ -45,13 +68,11 @@ export const gerarResumo = async (listaTickets) => {
 
     let conteudo = resposta.data.choices[0].message.content;
 
-    // Remove possíveis blocos Markdown
     conteudo = conteudo
       .replace(/```json/gi, "")
       .replace(/```/g, "")
       .trim();
 
-    // Extrai o array JSON
     const inicio = conteudo.indexOf("[");
     const fim = conteudo.lastIndexOf("]");
 
@@ -67,13 +88,33 @@ export const gerarResumo = async (listaTickets) => {
       throw new Error("A resposta da IA não é uma lista.");
     }
 
-    return ticketsRecorrentes;
+    // Valida os IDs retornados pela IA.
+    const idsOriginais = new Set(
+      ticketsParaIA.map((ticket) => String(ticket.idTicket))
+    );
+
+    const idsRetornados = new Set();
+
+    return ticketsRecorrentes.filter((ticket) => {
+      const id = String(ticket.idTicket);
+
+      if (
+        !idsOriginais.has(id) ||
+        idsRetornados.has(id)
+      ) {
+        return false;
+      }
+
+      idsRetornados.add(id);
+      return true;
+    });
 
   } catch (erro) {
     console.error("Erro ao gerar recorrentes:", erro);
     throw erro;
   }
 };
+
 
 export const gerarPrioridadeTicket = async (ticket, listaPrioridades) => {
   try {

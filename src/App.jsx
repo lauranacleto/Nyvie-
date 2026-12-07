@@ -30,7 +30,7 @@ export default function App() {
           <Route path="/editarPerfil" element={<EditarPerfil />} />
           <Route path="/criarTicket" element={<CriarTicket />} />
           <Route path="/editarTicket/:id" element={<EditarTicket />} />
-          <Route path="/historicoTicket" element={<HistoricoTicket />} />
+          <Route path="/historicoTicket/:idTicket" element={<HistoricoTicket />} />
           <Route path="/detalhes/:id" element={<Detalhes />} />
           <Route path="/historicoRecorrentes" element={<HistoricoRecorrentes />} />
           <Route path="/Overview" element={<Overview />} />

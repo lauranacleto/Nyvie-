@@ -9,7 +9,10 @@ import Header from '../components/header/header';
 import Aside from '../components/aside/aside';
 
 import api from '../../services/services';
+import { notificarTicketAtribuido } from '../../services/notificacaoService.js';
+
 import iconTicket from '../assets/ticket.svg';
+import historicoIcon from '../assets/atualização.svg';
 
 // Endereço da API, sem /api
 const API_ORIGIN = api.defaults.baseURL.replace(/\/api\/?$/, '');
@@ -96,6 +99,7 @@ export default function Detalhes() {
       console.error('Erro ao buscar usuários:', error);
     }
   }
+
   // Cores dos status
   const corStatus = (nome) => {
     switch (nome?.toLowerCase()) {
@@ -165,7 +169,6 @@ export default function Detalhes() {
   }, [id]);
 
   // Atribuir ticket a outro usuário
-
   async function atribuirTicket() {
     if (!usuarioSelecionado) {
       alert('Selecione um usuário.');
@@ -189,6 +192,19 @@ export default function Detalhes() {
 
       await api.put(`/Ticket/${id}`, formData);
 
+      // Registrar notificação para o usuário que recebeu o ticket
+      const notificacaoEnviada = await notificarTicketAtribuido({
+        idTicket: ticket.idTicket || id,
+        idUsuarioDestino: usuarioSelecionado,
+        nomeTicket: ticket.nome,
+      });
+
+      if (notificacaoEnviada) {
+        console.log('Notificação de atribuição enviada com sucesso!');
+      } else {
+        console.warn('Ticket atribuído, mas a notificação não foi enviada.');
+      }
+
       alert('Ticket atribuído com sucesso!');
 
       setUsuarioSelecionado('');
@@ -206,10 +222,16 @@ export default function Detalhes() {
     }
   }
 
-
   // Navegar para edição
   function editarTicket() {
     navigate(`/editarTicket/${ticket.idTicket}`);
+  }
+
+  // Navegar para o histórico
+  function verHistorico() {
+    if (!ticket?.idTicket) return;
+
+    navigate(`/historicoTicket/${ticket.idTicket}`);
   }
 
   return (
@@ -242,25 +264,88 @@ export default function Detalhes() {
               <>
 
                 {/* Banner do ticket */}
-                <section style={detalhesStyles.banner}>
+                <section
+                  style={{
+                    ...detalhesStyles.banner,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 16,
+                    flexWrap: 'wrap'
+                  }}
+                >
 
-                  <img
-                    src={iconTicket}
-                    alt=""
-                    style={detalhesStyles.bannerIcon}
-                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12
+                    }}
+                  >
 
-                  <div>
+                    <img
+                      src={iconTicket}
+                      alt=""
+                      style={detalhesStyles.bannerIcon}
+                    />
 
-                    <h3 style={detalhesStyles.tituloBanner}>
-                      {ticket.nome || 'Sem título'}
-                    </h3>
+                    <div>
 
-                    <p style={detalhesStyles.idBanner}>
-                      #{String(ticket.idTicket).slice(0, 8).toUpperCase()}
-                    </p>
+                      <h3 style={detalhesStyles.tituloBanner}>
+                        {ticket.nome || 'Sem título'}
+                      </h3>
+
+                      <p style={detalhesStyles.idBanner}>
+                        #{String(ticket.idTicket).slice(0, 8).toUpperCase()}
+                      </p>
+
+                    </div>
 
                   </div>
+
+                  {/* Acesso ao histórico */}
+                  <button
+                    type="button"
+                    onClick={verHistorico}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 9,
+                      padding: '10px 16px',
+                      border: '1px solid #D6E3EF',
+                      borderRadius: 8,
+                      backgroundColor: '#FFFFFF',
+                      color: '#176B9A',
+                      fontSize: 14,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      whiteSpace: 'nowrap'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#EAF4FB';
+                      e.currentTarget.style.borderColor = '#176B9A';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#FFFFFF';
+                      e.currentTarget.style.borderColor = '#D6E3EF';
+                    }}
+                  >
+
+                    <img
+                      src={historicoIcon}
+                      alt=""
+                      style={{
+                        width: 18,
+                        height: 18,
+                        objectFit: 'contain'
+                      }}
+                    />
+
+                    Ver histórico
+
+                  </button>
 
                 </section>
 
@@ -456,14 +541,17 @@ export default function Detalhes() {
                         </div>
                       )}
 
-                      {/* Editar */}
-                      <button
-                        type="button"
-                        style={detalhesStyles.botaoEditar}
-                        onClick={editarTicket}
-                      >
-                        Editar
-                      </button>
+                      {/* Editar ticket */}
+                      {ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== 'concluído' &&
+                        ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== 'concluido' && (
+                          <button
+                            type="button"
+                            style={detalhesStyles.botaoEditar}
+                            onClick={editarTicket}
+                          >
+                            Editar
+                          </button>
+                        )}
 
                     </div>
 

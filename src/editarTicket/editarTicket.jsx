@@ -50,6 +50,15 @@ function adicionarCampo(formData, campo, valor) {
   }
 }
 
+// Normalizar texto para comparar status
+function normalizarStatus(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
 export default function EditarTicket() {
 
   const { id } = useParams();
@@ -155,8 +164,6 @@ export default function EditarTicket() {
         const listaPrioridades = resPrioridades.data || [];
         const listaStatus = resStatus.data || [];
 
-
-
         setTicketOriginal(dados);
 
         setDepartamentos(listaDepartamentos);
@@ -175,14 +182,14 @@ export default function EditarTicket() {
           ""
         );
 
-        // Prioridad
+        // Prioridade
         setIdPrioridade(
           dados.idPrioridade ||
           dados.idPrioridadeNavigation?.idPrioridade ||
           ""
         );
 
-        //Status
+        // Status
         setIdStatusTicket(
           dados.idStatusTicket ||
           dados.idStatusTicketNavigation?.idStatusTicket ||
@@ -377,6 +384,33 @@ export default function EditarTicket() {
 
       setSalvando(true);
 
+      // Identificar o status anterior
+      const statusAnterior =
+        ticketOriginal?.idStatusTicketNavigation?.nome ||
+        statusTickets.find(
+          (status) =>
+            status.idStatusTicket ===
+            (ticketOriginal?.idStatusTicket ||
+              ticketOriginal?.idStatusTicketNavigation?.idStatusTicket)
+        )?.nome ||
+        "";
+
+      // Identificar o novo status selecionado
+      const novoStatus =
+        statusTickets.find(
+          (status) => status.idStatusTicket === idStatusTicket
+        )?.nome || "";
+
+      // Verificar se houve mudança para Concluído
+      const estavaConcluido =
+        normalizarStatus(statusAnterior).includes("conclu");
+
+      const ficouConcluido =
+        normalizarStatus(novoStatus).includes("conclu");
+
+      const foiConcluidoAgora =
+        !estavaConcluido && ficouConcluido;
+
       const formData = new FormData();
 
       // Dados principais
@@ -395,7 +429,6 @@ export default function EditarTicket() {
       );
 
       // Preservar prioridade
-      // Enviar prioridade selecionada
       adicionarCampo(
         formData,
         "IdPrioridade",
@@ -422,20 +455,20 @@ export default function EditarTicket() {
         ticketOriginal.idUsuario ||
         ticketOriginal.idUsuarioNavigation?.idUsuario;
 
-      // Registra a notificação
+      // Registrar a notificação conforme a mudança de status
       await registrarNotificacaoTicket({
 
         idTicket: id,
 
         idUsuario: idUsuarioResponsavel,
 
-        tipo: "Editar",   // <-- ADICIONE ESTA LINHA
+        tipo: foiConcluidoAgora ? "Concluir" : "Editar",
 
-        descricao: `O ticket "${titulo.trim()}" foi atualizado.`
+        descricao: foiConcluidoAgora
+          ? `O ticket "${titulo.trim()}" foi concluído.`
+          : `O ticket "${titulo.trim()}" foi atualizado.`
 
       });
-
-      // alert("Ticket atualizado com sucesso!");
 
       // Retornar aos detalhes
       navigate(`/detalhes/${id}`, { replace: true });
@@ -586,7 +619,6 @@ export default function EditarTicket() {
                     </select>
 
                   </div>
-
 
                   {/* Cliente e telefone */}
                   <div style={s.linhaCampos}>

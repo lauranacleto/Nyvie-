@@ -10,6 +10,14 @@ import perfilAzul from '../assets/perfilAzul.svg';
 
 import api, { apiPort } from '../../services/services';
 
+function normalizarTexto(texto = '') {
+  return String(texto)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
 function montarFuncionarios(usuarios) {
   return usuarios.map((usuario) => ({
     id: usuario.idUsuario,
@@ -20,16 +28,45 @@ function montarFuncionarios(usuarios) {
   }));
 }
 
-function montarHistorico(tickets) {
-  const formatarNumero = (indice) => '#' + String(indice + 1).padStart(5, '0');
-  const formatarData = (data) => new Date(data).toLocaleDateString('pt-BR');
+function montarHistorico(tickets, notificacoes, usuarios) {
+  const formatarNumero = (indice) =>
+    '#' + String(indice + 1).padStart(5, '0');
 
-  return tickets
-    .map((ticket, indice) => ({ ticket, numero: formatarNumero(indice) }))
+  const formatarData = (data) =>
+    new Date(data).toLocaleDateString('pt-BR');
+
+  const formatarDataHora = (data) =>
+    new Date(data).toLocaleString('pt-BR');
+
+  const mapaTickets = new Map(
+    tickets.map((ticket, indice) => [
+      String(ticket.idTicket),
+      {
+        ticket,
+        numero: formatarNumero(indice),
+      },
+    ])
+  );
+
+  const mapaUsuarios = new Map(
+    usuarios.map((usuario) => [
+      String(usuario.idUsuario),
+      usuario.nome,
+    ])
+  );
+
+  // Mantém os eventos de atribuição e conclusão.
+  const eventosTickets = tickets
+    .map((ticket, indice) => ({
+      ticket,
+      numero: formatarNumero(indice),
+    }))
     .filter(({ ticket }) => ticket.idUsuario)
     .map(({ ticket, numero }) => {
       const nome = ticket.idUsuarioNavigation?.nome ?? 'Atendente';
-      const concluido = ticket.idStatusTicketNavigation?.nome === 'Concluído';
+      const concluido =
+        normalizarTexto(ticket.idStatusTicketNavigation?.nome)
+          .includes('concluido');
 
       return concluido
         ? {
@@ -50,12 +87,69 @@ function montarHistorico(tickets) {
             data: `Atribuído em: ${formatarData(ticket.dataHora)}`,
             dataHora: ticket.dataHora,
           };
+    });
+
+  // Adiciona somente as notificações de edição.
+  const eventosAtualizacao = notificacoes
+    .filter((notificacao) => {
+      const tipo =
+        notificacao.tipoNotificacao?.nome ||
+        notificacao.tipoNotificacaoNavigation?.nome ||
+        notificacao.idTipoNotificacaoNavigation?.nome ||
+        notificacao.tipo?.nome ||
+        '';
+
+      const tipoNormalizado = normalizarTexto(tipo);
+      const descricaoNormalizada = normalizarTexto(
+        notificacao.descricao
+      );
+
+      return (
+        tipoNormalizado === 'editar' ||
+        tipoNormalizado === 'atualizar' ||
+        tipoNormalizado === 'atualizacao' ||
+        descricaoNormalizada.includes('foi atualizado') ||
+        descricaoNormalizada.includes('foi atualizada')
+      );
     })
-    .sort((a, b) => new Date(b.dataHora) - new Date(a.dataHora));
+    .map((notificacao) => {
+      const usuarioId = notificacao.idUsuario;
+      const nome =
+        notificacao.idUsuarioNavigation?.nome ||
+        mapaUsuarios.get(String(usuarioId)) ||
+        'Atendente';
+
+      const dadosTicket = mapaTickets.get(
+        String(notificacao.idTicket)
+      );
+
+      const ticket = dadosTicket?.ticket;
+
+      const nomeTicket =
+        ticket?.titulo ||
+        ticket?.nome ||
+        ticket?.nomeTicket ||
+        dadosTicket?.numero ||
+        'ticket';
+
+      return {
+        id: notificacao.idNotificacao,
+        funcionarioId: usuarioId,
+        tipo: 'atualizado',
+        titulo: `${nome} atualizou o ticket "${nomeTicket}"`,
+        detalhe: notificacao.descricao ||
+          `O ticket "${nomeTicket}" foi atualizado.`,
+        data: `Atualizado em: ${formatarDataHora(notificacao.dataHora)}`,
+        dataHora: notificacao.dataHora,
+      };
+    });
+
+  return [...eventosTickets, ...eventosAtualizacao].sort(
+    (a, b) => new Date(b.dataHora) - new Date(a.dataHora)
+  );
 }
 
 export default function Historico() {
-
   const [selecionado, setSelecionado] = useState('todos');
 
   const [funcionarios, setFuncionarios] = useState([]);
@@ -68,40 +162,39 @@ export default function Historico() {
   const [ordemData, setOrdemData] = useState('recentes');
   const [menuAberto, setMenuAberto] = useState(null);
 
-  async function buscarFuncionarios() {
-    try {
-      const response = await api.get('/Usuario');
-      setFuncionarios(montarFuncionarios(response.data));
-    } catch (error) {
-      console.error('Erro ao buscar funcionários:', error);
-      setErro('Não foi possível carregar os funcionários.');
-    }
-  }
-
-  async function buscarHistorico() {
-    try {
-      const response = await api.get('/Ticket');
-      setHistorico(montarHistorico(response.data));
-    } catch (error) {
-      console.error('Erro ao buscar histórico:', error);
-      setErro('Não foi possível carregar o histórico.');
-    }
-  }
-
   useEffect(() => {
     async function carregarDados() {
       setCarregando(true);
       setErro('');
 
       try {
-        const [responseFuncionarios, responseHistorico] =
-          await Promise.all([
-            api.get('/Usuario'),
-            api.get('/Ticket')
-          ]);
+        const [
+          responseFuncionarios,
+          responseHistorico,
+          responseNotificacoes,
+        ] = await Promise.all([
+          api.get('/Usuario'),
+          api.get('/Ticket'),
+          api.get('/Notificacao'),
+        ]);
 
-        setFuncionarios(montarFuncionarios(responseFuncionarios.data));
-        setHistorico(montarHistorico(responseHistorico.data));
+        const usuarios = Array.isArray(responseFuncionarios.data)
+          ? responseFuncionarios.data
+          : [];
+
+        const tickets = Array.isArray(responseHistorico.data)
+          ? responseHistorico.data
+          : [];
+
+        const notificacoes = Array.isArray(responseNotificacoes.data)
+          ? responseNotificacoes.data
+          : [];
+
+        setFuncionarios(montarFuncionarios(usuarios));
+
+        setHistorico(
+          montarHistorico(tickets, notificacoes, usuarios)
+        );
 
       } catch (error) {
         console.error('Erro ao carregar dados:', error);
@@ -126,7 +219,10 @@ export default function Historico() {
       );
 
   const eventos = eventosDoFuncionario
-    .filter((evento) => filtroTipo === 'todos' || evento.tipo === filtroTipo)
+    .filter(
+      (evento) =>
+        filtroTipo === 'todos' || evento.tipo === filtroTipo
+    )
     .sort((a, b) =>
       ordemData === 'recentes'
         ? new Date(b.dataHora) - new Date(a.dataHora)
@@ -161,21 +257,14 @@ export default function Historico() {
 
   return (
     <div style={historicoStyles.container}>
-
       <Header />
 
       <div style={historicoStyles.corpo}>
-
         <Aside />
 
         <main style={historicoStyles.content}>
-
-         
-
           <div style={historicoStyles.painel}>
-
             <section style={historicoStyles.colunaEsquerda}>
-
               <div
                 style={
                   selecionado === 'todos'
@@ -196,7 +285,6 @@ export default function Historico() {
               </div>
 
               {funcionarios.map((func) => (
-
                 <div
                   key={func.id}
                   style={
@@ -206,13 +294,17 @@ export default function Historico() {
                   }
                   onClick={() => setSelecionado(func.id)}
                 >
-
                   <div style={historicoStyles.foto}>
                     {func.imagem && (
                       <img
                         src={`https://localhost:${apiPort}/imagens/${func.imagem}`}
                         alt={func.nome}
-                        style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                        }}
                       />
                     )}
                   </div>
@@ -226,21 +318,14 @@ export default function Historico() {
                       {func.cargo}
                     </p>
                   </div>
-
                 </div>
-
               ))}
-
             </section>
 
             <section style={historicoStyles.colunaDireita}>
-
               <div style={historicoStyles.topoDireita}>
-
                 <div>
-
                   {funcionarioAtual ? (
-
                     <div>
                       <p style={historicoStyles.nome}>
                         {funcionarioAtual.nome}
@@ -250,9 +335,7 @@ export default function Historico() {
                         {funcionarioAtual.email}
                       </p>
                     </div>
-
                   ) : (
-
                     <div>
                       <p style={historicoStyles.nome}>
                         Todos
@@ -262,17 +345,20 @@ export default function Historico() {
                         Histórico de toda a equipe
                       </p>
                     </div>
-
                   )}
-
                 </div>
 
                 <div style={historicoStyles.botoes}>
-
                   <div style={{ position: 'relative' }}>
                     <button
                       style={historicoStyles.botao}
-                      onClick={() => setMenuAberto(menuAberto === 'filtrar' ? null : 'filtrar')}
+                      onClick={() =>
+                        setMenuAberto(
+                          menuAberto === 'filtrar'
+                            ? null
+                            : 'filtrar'
+                        )
+                      }
                     >
                       Filtrar
                     </button>
@@ -283,10 +369,13 @@ export default function Historico() {
                           { valor: 'todos', rotulo: 'Todas as atividades' },
                           { valor: 'atribuido', rotulo: 'Atribuídos' },
                           { valor: 'concluido', rotulo: 'Concluídos' },
+                          { valor: 'atualizado', rotulo: 'Atualizações' },
                         ].map((opcao) => (
                           <button
                             key={opcao.valor}
-                            style={opcaoEstilo(filtroTipo === opcao.valor)}
+                            style={opcaoEstilo(
+                              filtroTipo === opcao.valor
+                            )}
                             onClick={() => {
                               setFiltroTipo(opcao.valor);
                               setMenuAberto(null);
@@ -302,7 +391,11 @@ export default function Historico() {
                   <div style={{ position: 'relative' }}>
                     <button
                       style={historicoStyles.botao}
-                      onClick={() => setMenuAberto(menuAberto === 'data' ? null : 'data')}
+                      onClick={() =>
+                        setMenuAberto(
+                          menuAberto === 'data' ? null : 'data'
+                        )
+                      }
                     >
                       Data
                     </button>
@@ -315,7 +408,9 @@ export default function Historico() {
                         ].map((opcao) => (
                           <button
                             key={opcao.valor}
-                            style={opcaoEstilo(ordemData === opcao.valor)}
+                            style={opcaoEstilo(
+                              ordemData === opcao.valor
+                            )}
                             onClick={() => {
                               setOrdemData(opcao.valor);
                               setMenuAberto(null);
@@ -327,35 +422,24 @@ export default function Historico() {
                       </div>
                     )}
                   </div>
-
                 </div>
-
               </div>
 
               <div style={historicoStyles.lista}>
-
                 {carregando ? (
-
                   <p style={historicoStyles.vazio}>
                     Carregando histórico...
                   </p>
-
                 ) : erro ? (
-
                   <p style={historicoStyles.vazio}>
                     {erro}
                   </p>
-
                 ) : eventos.length === 0 ? (
-
                   <p style={historicoStyles.vazio}>
                     Nenhuma atividade encontrada.
                   </p>
-
                 ) : (
-
                   eventos.map((evento) => (
-
                     <div
                       key={evento.id}
                       style={
@@ -368,7 +452,6 @@ export default function Historico() {
                           : historicoStyles.eventoPrazo
                       }
                     >
-
                       <div>
                         <p style={historicoStyles.eventoTitulo}>
                           {evento.titulo}
@@ -382,23 +465,14 @@ export default function Historico() {
                       <span style={historicoStyles.eventoData}>
                         {evento.data}
                       </span>
-
                     </div>
-
                   ))
-
                 )}
-
               </div>
-
             </section>
-
           </div>
-
         </main>
-
       </div>
-
     </div>
   );
 }
