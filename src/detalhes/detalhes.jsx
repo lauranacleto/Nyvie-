@@ -9,6 +9,7 @@ import Header from '../components/header/header';
 import Aside from '../components/aside/aside';
 
 import api from '../../services/services';
+import Swal from 'sweetalert2';
 import { notificarTicketAtribuido } from '../../services/notificacaoService.js';
 
 import iconTicket from '../assets/ticket.svg';
@@ -171,12 +172,22 @@ export default function Detalhes() {
   // Atribuir ticket a outro usuário
   async function atribuirTicket() {
     if (!usuarioSelecionado) {
-      alert('Selecione um usuário.');
+      Swal.fire({
+        icon: 'warning',
+        title: 'Responsável não selecionado',
+        text: 'Selecione um usuário.',
+        confirmButtonColor: '#1D68BE'
+      });
       return;
     }
 
     if (!idStatus) {
-      alert('Não foi possível encontrar o status Em adoção.');
+      Swal.fire({
+        icon: 'error',
+        title: 'Status não encontrado',
+        text: 'Não foi possível encontrar o status Em adoção.',
+        confirmButtonColor: '#1D68BE'
+      });
       return;
     }
 
@@ -205,7 +216,12 @@ export default function Detalhes() {
         console.warn('Ticket atribuído, mas a notificação não foi enviada.');
       }
 
-      alert('Ticket atribuído com sucesso!');
+      Swal.fire({
+        icon: 'success',
+        title: 'Ticket atribuído!',
+        text: 'Ticket atribuído com sucesso!',
+        confirmButtonColor: '#1D68BE'
+      });
 
       setUsuarioSelecionado('');
 
@@ -215,10 +231,14 @@ export default function Detalhes() {
       console.error('Erro ao atribuir ticket:', error);
       console.error('Resposta da API:', error.response?.data);
 
-      alert(
-        error.response?.data ||
-        'Erro ao atribuir ticket.'
-      );
+      Swal.fire({
+        icon: 'error',
+        title: 'Erro ao atribuir ticket',
+        text: typeof error.response?.data === 'string'
+          ? error.response.data
+          : 'Erro ao atribuir ticket.',
+        confirmButtonColor: '#1D68BE'
+      });
     }
   }
 

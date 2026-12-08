@@ -69,12 +69,16 @@ export const TelaN4Styles = {
         fontWeight: "400",
     },
 
-    filtros: {
-        display: "grid",
-        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-        gap: 24,
-        marginBottom: 26,
-    },
+    
+filtros: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: "16px",
+    width: "100%",
+    marginBottom: "24px",
+    alignItems: "stretch",
+},
+
 
     filtro: {
         position: "relative",

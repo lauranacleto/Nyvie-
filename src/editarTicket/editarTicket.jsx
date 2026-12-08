@@ -1,10 +1,12 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Camera } from "lucide-react";
+import Swal from "sweetalert2";
+
 import {
   registrarNotificacaoTicket
 } from "../../services/notificacaoService.js";
+
 import { editarTicketStyles } from "./editarTicket.js";
 import iconeTicket from "../assets/ticket.svg";
 import api from "../../services/services";
@@ -257,14 +259,22 @@ export default function EditarTicket() {
   async function cadastrarCliente() {
 
     if (!novoCliente.trim()) {
-      alert("Informe o nome do cliente.");
+      Swal.fire({
+        icon: "warning",
+        title: "Campo obrigatório",
+        text: "Informe o nome do cliente."
+      });
       return;
     }
 
     const telefoneNumeros = novoTelefone.replace(/\D/g, "");
 
     if (telefoneNumeros.length < 10) {
-      alert("Informe um telefone válido.");
+      Swal.fire({
+        icon: "warning",
+        title: "Telefone inválido",
+        text: "Informe um telefone válido."
+      });
       return;
     }
 
@@ -298,9 +308,11 @@ export default function EditarTicket() {
           );
 
       if (!clienteCriado?.idCliente) {
-        alert(
-          "Cliente cadastrado, mas não foi possível identificá-lo na lista. Atualize a página e tente novamente."
-        );
+        await Swal.fire({
+          icon: "warning",
+          title: "Cliente cadastrado",
+          text: "O cliente foi cadastrado, mas não foi possível identificá-lo na lista. Atualize a página e tente novamente."
+        });
         return;
       }
 
@@ -314,13 +326,23 @@ export default function EditarTicket() {
       setMostrarClientes(false);
       setMostrarCadastroCliente(false);
 
-      alert("Cliente cadastrado com sucesso!");
+      Swal.fire({
+        icon: "success",
+        title: "Sucesso!",
+        text: "Cliente cadastrado com sucesso.",
+        timer: 2000,
+        showConfirmButton: false
+      });
 
     } catch (error) {
       console.error("Erro ao cadastrar cliente:", error);
       console.log("Resposta da API:", error.response?.data);
 
-      alert("Não foi possível cadastrar o cliente.");
+      Swal.fire({
+        icon: "error",
+        title: "Erro ao cadastrar",
+        text: "Não foi possível cadastrar o cliente."
+      });
 
     } finally {
       setCadastrandoCliente(false);
@@ -335,13 +357,23 @@ export default function EditarTicket() {
     if (!imagemSelecionada) return;
 
     if (!imagemSelecionada.type.startsWith("image/")) {
-      alert("Selecione uma imagem válida.");
+      Swal.fire({
+        icon: "warning",
+        title: "Arquivo inválido",
+        text: "Selecione uma imagem válida."
+      });
+
       e.target.value = "";
       return;
     }
 
     if (imagemSelecionada.size > 5 * 1024 * 1024) {
-      alert("A imagem deve ter no máximo 5 MB.");
+      Swal.fire({
+        icon: "warning",
+        title: "Imagem muito grande",
+        text: "A imagem deve ter no máximo 5 MB."
+      });
+
       e.target.value = "";
       return;
     }
@@ -356,27 +388,47 @@ export default function EditarTicket() {
     e.preventDefault();
 
     if (!titulo.trim()) {
-      alert("Digite o título do ticket.");
+      Swal.fire({
+        icon: "warning",
+        title: "Campo obrigatório",
+        text: "Digite o título do ticket."
+      });
       return;
     }
 
     if (!idDepartamento) {
-      alert("Selecione um departamento.");
+      Swal.fire({
+        icon: "warning",
+        title: "Campo obrigatório",
+        text: "Selecione um departamento."
+      });
       return;
     }
 
     if (!idStatusTicket) {
-      alert("Selecione um status.");
+      Swal.fire({
+        icon: "warning",
+        title: "Campo obrigatório",
+        text: "Selecione um status."
+      });
       return;
     }
 
     if (!idCliente) {
-      alert("Selecione ou cadastre um cliente válido.");
+      Swal.fire({
+        icon: "warning",
+        title: "Cliente não selecionado",
+        text: "Selecione ou cadastre um cliente válido."
+      });
       return;
     }
 
     if (!descricao.trim()) {
-      alert("Descreva o problema.");
+      Swal.fire({
+        icon: "warning",
+        title: "Campo obrigatório",
+        text: "Descreva o problema."
+      });
       return;
     }
 
@@ -470,6 +522,19 @@ export default function EditarTicket() {
 
       });
 
+      // Confirmar atualização
+      await Swal.fire({
+        icon: "success",
+        title: foiConcluidoAgora
+          ? "Ticket concluído!"
+          : "Ticket atualizado!",
+        text: foiConcluidoAgora
+          ? "O ticket foi concluído com sucesso."
+          : "As alterações foram salvas com sucesso.",
+        timer: 2000,
+        showConfirmButton: false
+      });
+
       // Retornar aos detalhes
       navigate(`/detalhes/${id}`, { replace: true });
 
@@ -478,7 +543,11 @@ export default function EditarTicket() {
       console.error("Erro ao atualizar ticket:", error);
       console.log("Resposta da API:", error.response?.data);
 
-      alert("Não foi possível atualizar o ticket.");
+      Swal.fire({
+        icon: "error",
+        title: "Erro ao atualizar",
+        text: "Não foi possível atualizar o ticket. Tente novamente."
+      });
 
     } finally {
       setSalvando(false);

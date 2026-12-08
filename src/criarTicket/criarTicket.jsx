@@ -89,12 +89,22 @@ export default function CriarTicket() {
     const telefoneNumeros = telefone.replace(/\D/g, "");
 
     if (!novoCliente.trim()) {
-      alert("Informe o nome do cliente.");
+      Swal.fire({
+        icon: "warning",
+        title: "Nome obrigatório",
+        text: "Informe o nome do cliente.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (telefoneNumeros.length < 10) {
-      alert("Informe um telefone válido.");
+      Swal.fire({
+        icon: "warning",
+        title: "Telefone inválido",
+        text: "Informe um telefone válido.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
@@ -115,12 +125,22 @@ export default function CriarTicket() {
       setMostrarCadastroCliente(false);
       setMostrarClientes(false);
 
-      alert("Cliente cadastrado com sucesso!");
+      Swal.fire({
+        icon: "success",
+        title: "Cliente cadastrado!",
+        text: "Cliente cadastrado com sucesso!",
+        confirmButtonColor: "#1D68BE"
+      });
 
     } catch (error) {
       console.error("Erro ao cadastrar cliente:", error);
 
-      alert("Não foi possível cadastrar o cliente.");
+      Swal.fire({
+        icon: "error",
+        title: "Erro ao cadastrar cliente",
+        text: "Não foi possível cadastrar o cliente.",
+        confirmButtonColor: "#1D68BE"
+      });
     }
   }
 
@@ -199,13 +219,23 @@ export default function CriarTicket() {
     if (!imagemSelecionada) return;
 
     if (!imagemSelecionada.type.startsWith("image/")) {
-      alert("Selecione uma imagem válida.");
+      Swal.fire({
+        icon: "warning",
+        title: "Imagem inválida",
+        text: "Selecione uma imagem válida.",
+        confirmButtonColor: "#1D68BE"
+      });
       e.target.value = "";
       return;
     }
 
     if (imagemSelecionada.size > 5 * 1024 * 1024) {
-      alert("A imagem deve ter no máximo 5 MB.");
+      Swal.fire({
+        icon: "warning",
+        title: "Arquivo muito grande",
+        text: "A imagem deve ter no máximo 5 MB.",
+        confirmButtonColor: "#1D68BE"
+      });
       e.target.value = "";
       return;
     }
@@ -229,32 +259,62 @@ export default function CriarTicket() {
     const numeroTelefone = telefone.replace(/\D/g, "");
 
     if (!titulo.trim()) {
-      alert("Digite o título do ticket.");
+      Swal.fire({
+        icon: "warning",
+        title: "Título obrigatório",
+        text: "Digite o título do ticket.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (!departamento) {
-      alert("Selecione um departamento.");
+      Swal.fire({
+        icon: "warning",
+        title: "Departamento obrigatório",
+        text: "Selecione um departamento.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (!cliente.trim()) {
-      alert("Informe o nome do cliente.");
+      Swal.fire({
+        icon: "warning",
+        title: "Cliente obrigatório",
+        text: "Informe o nome do cliente.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (!clienteSelecionado) {
-      alert("Selecione ou cadastre um cliente válido.");
+      Swal.fire({
+        icon: "warning",
+        title: "Cliente inválido",
+        text: "Selecione ou cadastre um cliente válido.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (numeroTelefone.length < 10) {
-      alert("Informe um telefone válido.");
+      Swal.fire({
+        icon: "warning",
+        title: "Telefone inválido",
+        text: "Informe um telefone válido.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
     if (!descricao.trim()) {
-      alert("Descreva o problema.");
+      Swal.fire({
+        icon: "warning",
+        title: "Descrição obrigatória",
+        text: "Descreva o problema.",
+        confirmButtonColor: "#1D68BE"
+      });
       return;
     }
 
@@ -262,7 +322,12 @@ export default function CriarTicket() {
       const usuario = jwtDecode(localStorage.getItem("token"));
 
       if (!idPrioridade || !idStatusPendente) {
-        alert("Prioridade ou status não foram carregados.");
+        Swal.fire({
+          icon: "error",
+          title: "Dados não carregados",
+          text: "Prioridade ou status não foram carregados.",
+          confirmButtonColor: "#1D68BE"
+        });
         return;
       }
 
@@ -276,7 +341,12 @@ export default function CriarTicket() {
       const prioridade = resultadoIA.prioridade;
 
       if (!descricaoGerada || !prioridade) {
-        alert("Não foi possível gerar a descrição e identificar a prioridade.");
+        Swal.fire({
+          icon: "error",
+          title: "Erro na análise da IA",
+          text: "Não foi possível gerar a descrição e identificar a prioridade.",
+          confirmButtonColor: "#1D68BE"
+        });
         return;
       }
 
@@ -418,7 +488,12 @@ export default function CriarTicket() {
         );
       }
 
-      alert("Ticket cadastrado com sucesso!");
+      Swal.fire({
+        icon: "success",
+        title: "Ticket cadastrado!",
+        text: "Ticket cadastrado com sucesso!",
+        confirmButtonColor: "#1D68BE"
+      });
 
       setTitulo("");
       setDepartamento("");
@@ -436,6 +511,13 @@ export default function CriarTicket() {
         "Erro ao cadastrar ticket:",
         error.response?.data || error.message
       );
+
+      Swal.fire({
+        icon: "error",
+        title: "Erro ao cadastrar ticket",
+        text: "Não foi possível cadastrar o ticket. Tente novamente.",
+        confirmButtonColor: "#1D68BE"
+      });
     }
   }
 

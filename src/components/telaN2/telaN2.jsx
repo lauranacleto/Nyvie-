@@ -1,3 +1,4 @@
+
 import Aside from "../aside/aside";
 import Header from "../header/header";
 import { TelaN2Styles } from "./telaN2Styles";
@@ -25,19 +26,23 @@ import api from "../../../services/services";
 
 const corPrioridade = (nome = "") => {
     const p = nome.toLowerCase();
+
     if (p.includes("baix") || p.includes("p1")) return "#026C60";
     if (p.includes("méd") || p.includes("med") || p.includes("p2")) return "#C46B02";
     if (p.includes("alt") || p.includes("p3")) return "#C9A801";
     if (p.includes("crít") || p.includes("crit") || p.includes("p4")) return "#AF0025";
+
     return "#8A94A6";
 };
 
 const corStatus = (nome = "") => {
     const s = nome.toLowerCase();
+
     if (s.includes("conclu")) return "#026C60";
     if (s.includes("andamento")) return "#C9A801";
     if (s.includes("adoção") || s.includes("adocao")) return "#C46B02";
     if (s.includes("pendente")) return "#AF0025";
+
     return "#8A94A6";
 };
 
@@ -51,7 +56,6 @@ export default function TelaN2() {
 
     const [abaSelecionada, setAbaSelecionada] = useState("Todos");
 
-
     const [dadosTickets, setDadosTickets] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState("");
@@ -62,6 +66,7 @@ export default function TelaN2() {
     const { token } = useContext(UsuarioContext);
     const usuarioNome = token ? jwtDecode(token) : null;
 
+    // BUSCAR TICKETS
     const getTickets = async () => {
         try {
             setCarregando(true);
@@ -85,6 +90,7 @@ export default function TelaN2() {
         getTickets();
     }, []);
 
+    // OBTER PRIORIDADE
     const obterPrioridade = (ticket) => {
         const prioridade =
             ticket.idPrioridadeNavigation?.nome ??
@@ -98,15 +104,23 @@ export default function TelaN2() {
             : String(prioridade);
     };
 
+    // NORMALIZAR PRIORIDADE
     const normalizarPrioridade = (valor = "") => {
-        const p = valor.toLowerCase().trim();
+        const p = String(valor)
+            .trim()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+
         if (p.includes("baix") || p.includes("p1")) return "baixa";
-        if (p.includes("méd") || p.includes("med") || p.includes("p2")) return "média";
+        if (p.includes("med") || p.includes("p2")) return "media";
         if (p.includes("alt") || p.includes("p3")) return "alta";
-        if (p.includes("crít") || p.includes("crit") || p.includes("p4")) return "crítica";
+        if (p.includes("crit") || p.includes("p4")) return "critica";
+
         return p;
     };
 
+    // OBTER ATENDENTE
     const obterAtendente = (ticket) => {
         return (
             ticket.idUsuarioNavigation?.nome ||
@@ -117,8 +131,7 @@ export default function TelaN2() {
         );
     };
 
-
-
+    // OBTER STATUS
     const obterStatus = (ticket) => {
         const status =
             ticket.idStatusTicketNavigation?.nome ??
@@ -133,10 +146,21 @@ export default function TelaN2() {
             : String(status);
     };
 
+    // NORMALIZAR STATUS
+    const normalizarStatus = (valor = "") => {
+        return String(valor)
+            .trim()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    };
+
+    // VERIFICAR PERÍODO
     const estaNoPeriodo = (ticket) => {
         if (!ticket.dataHora) return false;
 
         const dataTicket = new Date(ticket.dataHora);
+
         if (isNaN(dataTicket.getTime())) return false;
 
         const dataLimite = new Date();
@@ -145,57 +169,71 @@ export default function TelaN2() {
         return dataTicket >= dataLimite && dataTicket <= new Date();
     };
 
-const calcularSLA = (ticket) => {
-    const tipo = normalizarPrioridade(obterPrioridade(ticket));
+    // CALCULAR SLA
+    const calcularSLA = (ticket) => {
 
-    const status = obterStatus(ticket)
-        .trim()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+        const tipo = normalizarPrioridade(
+            obterPrioridade(ticket)
+        );
 
-    let horas = null;
+        const status = normalizarStatus(
+            obterStatus(ticket)
+        );
 
-    if (tipo === "baixa") {
-        horas = 72;
-    } else if (tipo === "média") {
-        horas = 48;
-    } else if (tipo === "alta") {
-        horas = 24;
-    } else if (tipo === "crítica") {
-        horas = 4;
-    }
+        const horas = {
+            baixa: 72,
+            media: 48,
+            alta: 24,
+            critica: 4
+        };
 
-    if (!horas || !ticket.dataHora) return null;
+        // Concluído e Em andamento sempre estão dentro do SLA
+        if (
+            status === "concluido" ||
+            status === "em andamento"
+        ) {
+            return {
+                vencido: false,
+                limite: null,
+                dentroSLA: true
+            };
+        }
 
-    const abertura = new Date(ticket.dataHora).getTime();
+        // Em adoção, Pendente e demais status dependem do prazo
+        const prazo = horas[tipo];
 
-    if (isNaN(abertura)) return null;
+        if (!prazo || !ticket.dataHora) return null;
 
-    const limite = abertura + horas * 60 * 60 * 1000;
+        const abertura = new Date(ticket.dataHora).getTime();
 
-    const statusIgnoraVencimento =
-        status === "concluido" ||
-        status === "em andamento";
+        if (isNaN(abertura)) return null;
 
-    return {
-        vencido: !statusIgnoraVencimento && Date.now() > limite,
-        limite
+        const limite = abertura + prazo * 60 * 60 * 1000;
+
+        const vencido = Date.now() > limite;
+
+        return {
+            vencido,
+            limite,
+            dentroSLA: !vencido
+        };
     };
-};
 
-
+    // FORMATAR NÚMERO DO TICKET
     const formatarNumeroTicket = (ticket, index) => {
         if (ticket.numeroTicket) {
             return `#${String(ticket.numeroTicket).padStart(4, "0")}`;
         }
+
         return `#${String(index + 1).padStart(4, "0")}`;
     };
 
+    // FORMATAR TEMPO ABERTO
     const formatarTempoAberto = (data) => {
         if (!data) return "Não informado";
 
         const abertura = new Date(data).getTime();
+
         if (isNaN(abertura)) return "Não informado";
 
         const diferenca = Math.max(0, Date.now() - abertura);
@@ -211,12 +249,20 @@ const calcularSLA = (ticket) => {
         return `Aberto há ${minutos}m${String(segundos).padStart(2, "0")}s`;
     };
 
+    // FORMATAR PRAZO
     const formatarPrazo = (ticket) => {
         const sla = calcularSLA(ticket);
+
         if (!sla) return "Não informado";
+
+        if (sla.dentroSLA && !sla.limite) {
+            return "Dentro do SLA";
+        }
+
         return new Date(sla.limite).toLocaleDateString("pt-BR");
     };
 
+    // OBTER DESCRIÇÃO
     const obterDescricao = (ticket) => {
         return (
             ticket.descricao ||
@@ -226,6 +272,7 @@ const calcularSLA = (ticket) => {
         );
     };
 
+    // LISTA DE ATENDENTES
     const atendentes = [
         ...new Set(
             dadosTickets
@@ -234,12 +281,14 @@ const calcularSLA = (ticket) => {
         )
     ];
 
+    // APLICAR FILTROS
     const ticketsFiltrados = dadosTickets.filter((ticket) => {
         const periodoValido = estaNoPeriodo(ticket);
 
         const prioridadeValida =
             !prioridade ||
-            normalizarPrioridade(obterPrioridade(ticket)) === normalizarPrioridade(prioridade);
+            normalizarPrioridade(obterPrioridade(ticket)) ===
+            normalizarPrioridade(prioridade);
 
         const atendenteValido =
             !atendente ||
@@ -248,6 +297,7 @@ const calcularSLA = (ticket) => {
         return periodoValido && prioridadeValida && atendenteValido;
     });
 
+    // BUSCAR TICKETS RECORRENTES
     useEffect(() => {
         let ativo = true;
 
@@ -261,7 +311,6 @@ const calcularSLA = (ticket) => {
             try {
                 setCarregandoRecorrentes(true);
 
-                // Aplica os mesmos filtros utilizados na tela
                 const ticketsParaAnalisar = dadosTickets.filter((ticket) => {
                     const periodoValido = estaNoPeriodo(ticket);
 
@@ -284,12 +333,10 @@ const calcularSLA = (ticket) => {
                     return;
                 }
 
-                // Solicita à IA a identificação dos tickets recorrentes
                 const resultadoIA = await gerarResumo(ticketsParaAnalisar);
 
-                const descricoesRecorrentes = (Array.isArray(resultadoIA)
-                    ? resultadoIA
-                    : []
+                const descricoesRecorrentes = (
+                    Array.isArray(resultadoIA) ? resultadoIA : []
                 )
                     .map((item) =>
                         (item.description || item.descricao || "")
@@ -298,7 +345,6 @@ const calcularSLA = (ticket) => {
                     )
                     .filter(Boolean);
 
-                // Relaciona as descrições retornadas pela IA aos tickets originais
                 const recorrentes = ticketsParaAnalisar.filter((ticket) => {
                     const descricao = obterDescricao(ticket)
                         .trim()
@@ -312,7 +358,10 @@ const calcularSLA = (ticket) => {
                 }
 
             } catch (error) {
-                console.error("Erro ao identificar tickets recorrentes pela IA:", error);
+                console.error(
+                    "Erro ao identificar tickets recorrentes pela IA:",
+                    error
+                );
 
                 if (ativo) {
                     setTicketsRecorrentes([]);
@@ -332,18 +381,25 @@ const calcularSLA = (ticket) => {
         };
 
     }, [dadosTickets, periodo, prioridade, atendente]);
+
+    // TICKETS NÃO ATRIBUÍDOS
     const ticketsNaoAtribuidos = ticketsFiltrados.filter((ticket) => {
-        const status = obterStatus(ticket).trim().toLowerCase();
+        const status = normalizarStatus(obterStatus(ticket));
         return status.includes("pendente");
     });
 
+    // TICKETS RECENTES
     const ticketsRecentes = ticketsFiltrados.filter((ticket) => {
         if (!ticket.dataHora) return false;
+
         const data = new Date(ticket.dataHora);
         const diferenca = Date.now() - data.getTime();
-        return diferenca >= 0 && diferenca <= 7 * 24 * 60 * 60 * 1000;
+
+        return diferenca >= 0 &&
+            diferenca <= 7 * 24 * 60 * 60 * 1000;
     });
 
+    // TICKETS EXIBIDOS
     const ticketsExibidos =
         abaSelecionada === "Recentes"
             ? ticketsRecentes
@@ -353,20 +409,28 @@ const calcularSLA = (ticket) => {
                     ? ticketsRecorrentes
                     : ticketsFiltrados;
 
+    // INDICADORES
     const totalTickets = ticketsFiltrados.length;
 
-    const ticketsComSLA = ticketsFiltrados.filter((ticket) => {
-        return calcularSLA(ticket) !== null;
-    });
+    // Considera somente tickets com SLA válido
+    const ticketsComSLA = ticketsFiltrados
+        .map(ticket => ({
+            ticket,
+            sla: calcularSLA(ticket)
+        }))
+        .filter(item => item.sla !== null);
 
-    const dentroSLA = ticketsComSLA.filter((ticket) => {
-        return !calcularSLA(ticket).vencido;
-    }).length;
+    // TICKETS DENTRO DO SLA
+    const dentroSLA = ticketsComSLA.filter(
+        item => item.sla.dentroSLA
+    ).length;
 
-    const foraSLA = ticketsComSLA.filter((ticket) => {
-        return calcularSLA(ticket).vencido;
-    }).length;
+    // TICKETS FORA DO SLA
+    const foraSLA = ticketsComSLA.filter(
+        item => item.sla.vencido
+    ).length;
 
+    // PORCENTAGEM DO SLA
     const porcentagemSLA = ticketsComSLA.length > 0
         ? Math.round((dentroSLA / ticketsComSLA.length) * 100)
         : 0;
@@ -678,6 +742,7 @@ const calcularSLA = (ticket) => {
                                         {ticketsExibidos.map((ticket, index) => {
                                             const nomePrioridade = obterPrioridade(ticket) || "Não informado";
                                             const nomeStatus = obterStatus(ticket) || "Não informado";
+
                                             const indexReal = dadosTickets.findIndex(
                                                 (t) => t.idTicket === ticket.idTicket
                                             );
@@ -774,4 +839,4 @@ const calcularSLA = (ticket) => {
             </div>
         </div>
     );
-}   
+}

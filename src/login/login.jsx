@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
@@ -6,7 +7,6 @@ import { perfilStyles } from "./perfilStyles";
 import { jwtDecode } from "jwt-decode";
 import logo from "../assets/logo.svg";
 import api from "../../services/services";
-
 
 export default function LoginUsuario() {
 
@@ -18,18 +18,17 @@ export default function LoginUsuario() {
 
   useEffect(() => {
     checarToken(token);
-}, []);
-
+  }, []);
 
   const checarToken = (tokenRecebido) => {
     if (!tokenRecebido) {
-      return
+      return;
     }
 
     console.log(jwtDecode(tokenRecebido));
 
     navigate('/Overview');
-  }
+  };
 
   const funcEntrar = async () => {
     console.log("Email:", email);
@@ -39,7 +38,7 @@ export default function LoginUsuario() {
       const objLogin = {
         email: email,
         senha: senha
-      }
+      };
 
       const response = await api.post('/Login', objLogin);
       console.log("Resposta do login:", response.data.token);
@@ -52,10 +51,10 @@ export default function LoginUsuario() {
     catch (error) {
       console.error("Erro ao fazer login:", error);
     }
-  }
+  };
 
   return (
-    <div style={perfilStyles.container} >
+    <div style={perfilStyles.container}>
 
       <div style={perfilStyles.ladoEsquerdo}>
         <div style={perfilStyles.bolaSE} />
@@ -85,9 +84,7 @@ export default function LoginUsuario() {
 
       <div style={perfilStyles.ladoDireito}>
 
-        <form
-          style={perfilStyles.formulario}
-        >
+        <form style={perfilStyles.formulario}>
 
           <div style={perfilStyles.campoContainer}>
             <label
@@ -127,11 +124,31 @@ export default function LoginUsuario() {
             />
           </div>
 
-         
-
           <button
             type="button"
-            style={perfilStyles.botaoEntrar}
+            style={{
+              ...perfilStyles.botaoEntrar,
+              transition: "all 0.2s ease",
+              boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.12)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "scale(1.03)";
+              e.currentTarget.style.filter = "brightness(1.1)";
+              e.currentTarget.style.boxShadow =
+                "0px 6px 15px rgba(0, 0, 0, 0.2)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "scale(1)";
+              e.currentTarget.style.filter = "brightness(1)";
+              e.currentTarget.style.boxShadow =
+                "0px 4px 10px rgba(0, 0, 0, 0.12)";
+            }}
+            onMouseDown={(e) => {
+              e.currentTarget.style.transform = "scale(0.97)";
+            }}
+            onMouseUp={(e) => {
+              e.currentTarget.style.transform = "scale(1.03)";
+            }}
             onClick={funcEntrar}
           >
             Entrar

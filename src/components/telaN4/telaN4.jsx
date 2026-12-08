@@ -17,15 +17,14 @@ import api from "../../../services/services";
 
 import {
     CalendarDays,
-    UserRound,
     TriangleAlert,
     ChevronDown,
 } from "lucide-react";
 
 
 function normalizarTexto(texto) {
-    return texto
-        ?.trim()
+    return String(texto || "")
+        .trim()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase();
@@ -37,6 +36,7 @@ function normalizarStatus(status) {
 }
 
 
+// Retorna o limite de tempo de acordo com a prioridade
 function obterLimiteSLA(ticket) {
     const prioridade = normalizarTexto(
         ticket.idPrioridadeNavigation?.nome
@@ -67,7 +67,7 @@ function obterLimiteSLA(ticket) {
 
     const abertura = new Date(ticket.dataHora).getTime();
 
-    if (isNaN(abertura)) {
+    if (Number.isNaN(abertura)) {
         return null;
     }
 
@@ -75,23 +75,42 @@ function obterLimiteSLA(ticket) {
 }
 
 
-function ticketDentroSLA(ticket) {
+// Calcula a situação do SLA de cada ticket
+function calcularSituacaoSLA(ticket) {
     const status = normalizarStatus(
         ticket.idStatusTicketNavigation?.nome
     );
 
+    // Concluído e Em andamento sempre estão dentro do SLA
     if (
         status === "concluido" ||
         status === "em andamento"
     ) {
-        return true;
+        return {
+            dentro: true,
+            fora: false,
+            valido: true,
+        };
     }
 
     const limite = obterLimiteSLA(ticket);
 
-    if (!limite) return false;
+    // Sem prioridade ou data válida, não é possível calcular
+    if (limite === null) {
+        return {
+            dentro: false,
+            fora: false,
+            valido: false,
+        };
+    }
 
-    return Date.now() <= limite;
+    const vencido = Date.now() > limite;
+
+    return {
+        dentro: !vencido,
+        fora: vencido,
+        valido: true,
+    };
 }
 
 
@@ -242,7 +261,6 @@ export default function TelaN4() {
 
     const [periodo, setPeriodo] = useState("7");
     const [departamento, setDepartamento] = useState("");
-    const [equipe, setEquipe] = useState("");
 
     const [prioridadeFiltro, setPrioridadeFiltro] = useState("Todas");
     const [dataConversao, setDataConversao] = useState("atual");
@@ -298,7 +316,7 @@ export default function TelaN4() {
     });
 
 
-    // Filtro de departamento e equipe
+    // Filtro de departamento
     const ticketsFiltrados = ticketsPeriodo.filter((ticket) => {
         const departamentoTicket = normalizarTexto(
             obterDepartamento(ticket, usuarios)
@@ -307,13 +325,6 @@ export default function TelaN4() {
         if (
             departamento &&
             departamentoTicket !== normalizarTexto(departamento)
-        ) {
-            return false;
-        }
-
-        if (
-            equipe &&
-            departamentoTicket !== normalizarTexto(equipe)
         ) {
             return false;
         }
@@ -349,30 +360,30 @@ export default function TelaN4() {
         );
     });
 
-    const ticketsDentroSLA = ticketsFiltrados.filter(ticketDentroSLA);
 
-    // Tickets fora do SLA
-    const ticketsForaSLA = ticketsFiltrados.filter((ticket) => {
-        const status = normalizarStatus(
-            ticket.idStatusTicketNavigation?.nome
-        );
+    // Cálculo padronizado do SLA
+    const ticketsComSituacaoSLA = ticketsFiltrados.map((ticket) => ({
+        ticket,
+        situacao: calcularSituacaoSLA(ticket),
+    }));
 
-        if (
-            status === "concluido" ||
-            status === "em andamento"
-        ) {
-            return false;
-        }
+    // Considera somente tickets com SLA calculável
+    const ticketsValidosSLA = ticketsComSituacaoSLA.filter(
+        (item) => item.situacao.valido
+    );
 
-        const limite = obterLimiteSLA(ticket);
+    const ticketsDentroSLA = ticketsValidosSLA
+        .filter((item) => item.situacao.dentro)
+        .map((item) => item.ticket);
 
-        return limite !== null && Date.now() > limite;
-    });
+    const ticketsForaSLA = ticketsValidosSLA
+        .filter((item) => item.situacao.fora)
+        .map((item) => item.ticket);
 
 
     const percentualSLA = calcularPercentual(
         ticketsDentroSLA.length,
-        totalTickets
+        ticketsValidosSLA.length
     );
 
     const percentualResolvidos = calcularPercentual(
@@ -489,13 +500,6 @@ export default function TelaN4() {
         if (
             departamento &&
             departamentoTicket !== normalizarTexto(departamento)
-        ) {
-            return false;
-        }
-
-        if (
-            equipe &&
-            departamentoTicket !== normalizarTexto(equipe)
         ) {
             return false;
         }
@@ -618,21 +622,6 @@ export default function TelaN4() {
         1
     );
 
-    /*
-     * ESCALA DINÂMICA DO GRÁFICO HORIZONTAL
-     *
-     * Até 4 tickets, cada intervalo representa 1 ticket.
-     * Acima disso, a escala aumenta automaticamente,
-     * mantendo no máximo 4 intervalos.
-     *
-     * Exemplos:
-     * 1 ticket  -> 0, 1
-     * 2 tickets -> 0, 1, 2
-     * 3 tickets -> 0, 1, 2, 3
-     * 4 tickets -> 0, 1, 2, 3, 4
-     * 5 tickets -> 0, 2, 4, 6, 8
-     * 1000      -> 0, 250, 500, 750, 1000
-     */
 
     const intervalosEixoHorizontal = Math.min(
         4,
@@ -765,27 +754,6 @@ export default function TelaN4() {
                             <ChevronDown size={15} color="#204C9B" />
                         </div>
 
-
-                        <div style={TelaN4Styles.filtro}>
-                            <UserRound size={18} />
-
-                            <div style={TelaN4Styles.filtroTexto}>
-                                <span>Equipe</span>
-                            </div>
-
-                            <select
-                                value={equipe}
-                                onChange={(e) => setEquipe(e.target.value)}
-                                style={TelaN4Styles.selectFiltro}
-                            >
-                                <option value="">Todas</option>
-                                <option value="SOC">SOC</option>
-                                <option value="NOC">NOC</option>
-                            </select>
-
-                            <ChevronDown size={15} color="#204C9B" />
-                        </div>
-
                     </div>
 
 
@@ -824,7 +792,7 @@ export default function TelaN4() {
                                         }}
                                     />,
                                     "#008577",
-                                    `${ticketsDentroSLA.length} de ${totalTickets} tickets`
+                                    `${ticketsDentroSLA.length} de ${ticketsValidosSLA.length} tickets`
                                 )}
 
                                 {card(
