@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Camera } from "lucide-react";
@@ -59,6 +60,29 @@ function normalizarStatus(valor) {
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLowerCase();
+}
+
+// Exibir Pendente como Não atribuído
+function nomeStatusExibicao(nome = "") {
+  if (normalizarStatus(nome) === "pendente") {
+    return "Não atribuído";
+  }
+
+  return nome;
+}
+
+// Cores dos status
+function corStatus(nome = "") {
+  const status = normalizarStatus(nome);
+
+  if (status.includes("conclu")) return "#026C60";
+  if (status.includes("andamento")) return "#C9A801";
+  if (status.includes("adocao")) return "#C46B02";
+  if (status.includes("pendente") || status.includes("nao atribuido")) {
+    return "#AF0025";
+  }
+
+  return "#8A94A6";
 }
 
 export default function EditarTicket() {
@@ -281,13 +305,11 @@ export default function EditarTicket() {
     try {
       setCadastrandoCliente(true);
 
-      // Cadastrar cliente na API
       const response = await api.post("/Cliente", {
         nome: novoCliente.trim(),
         telefone: telefoneNumeros
       });
 
-      // Atualizar a lista de clientes
       const resClientes = await api.get("/Cliente");
 
       const listaAtualizada = Array.isArray(resClientes.data)
@@ -296,7 +318,6 @@ export default function EditarTicket() {
 
       setClientes(listaAtualizada);
 
-      // Tentar localizar o cliente cadastrado
       const clienteCriado =
         response.data?.idCliente
           ? response.data
@@ -316,7 +337,6 @@ export default function EditarTicket() {
         return;
       }
 
-      // Selecionar automaticamente o novo cliente
       setIdCliente(clienteCriado.idCliente);
       setCliente(clienteCriado.nome);
 
@@ -436,7 +456,6 @@ export default function EditarTicket() {
 
       setSalvando(true);
 
-      // Identificar o status anterior
       const statusAnterior =
         ticketOriginal?.idStatusTicketNavigation?.nome ||
         statusTickets.find(
@@ -447,13 +466,11 @@ export default function EditarTicket() {
         )?.nome ||
         "";
 
-      // Identificar o novo status selecionado
       const novoStatus =
         statusTickets.find(
           (status) => status.idStatusTicket === idStatusTicket
         )?.nome || "";
 
-      // Verificar se houve mudança para Concluído
       const estavaConcluido =
         normalizarStatus(statusAnterior).includes("conclu");
 
@@ -465,14 +482,12 @@ export default function EditarTicket() {
 
       const formData = new FormData();
 
-      // Dados principais
       formData.append("Nome", titulo.trim());
       formData.append("Descricao", descricao.trim());
 
       formData.append("IdCliente", idCliente);
       formData.append("IdDepartamento", idDepartamento);
 
-      // Preservar responsável
       adicionarCampo(
         formData,
         "IdUsuario",
@@ -480,34 +495,28 @@ export default function EditarTicket() {
         ticketOriginal.idUsuarioNavigation?.idUsuario
       );
 
-      // Preservar prioridade
       adicionarCampo(
         formData,
         "IdPrioridade",
         idPrioridade
       );
 
-      // Enviar status selecionado
       adicionarCampo(
         formData,
         "IdStatusTicket",
         idStatusTicket
       );
 
-      // Enviar imagem somente se uma nova imagem foi escolhida
       if (arquivo) {
         formData.append("Imagem", arquivo);
       }
 
-      // Atualizar ticket
       await api.put(`/Ticket/${id}`, formData);
 
-      // Pega o usuário responsável pelo ticket
       const idUsuarioResponsavel =
         ticketOriginal.idUsuario ||
         ticketOriginal.idUsuarioNavigation?.idUsuario;
 
-      // Registrar a notificação conforme a mudança de status
       await registrarNotificacaoTicket({
 
         idTicket: id,
@@ -522,7 +531,6 @@ export default function EditarTicket() {
 
       });
 
-      // Confirmar atualização
       await Swal.fire({
         icon: "success",
         title: foiConcluidoAgora
@@ -535,7 +543,6 @@ export default function EditarTicket() {
         showConfirmButton: false
       });
 
-      // Retornar aos detalhes
       navigate(`/detalhes/${id}`, { replace: true });
 
     } catch (error) {
@@ -576,7 +583,6 @@ export default function EditarTicket() {
         ) : (
 
           <>
-            {/* Banner */}
             <div style={s.banner}>
 
               <img
@@ -595,7 +601,6 @@ export default function EditarTicket() {
 
               <div style={s.topo}>
 
-                {/* Imagem */}
                 <div style={s.fotoWrapper}>
 
                   {previa ? (
@@ -637,10 +642,8 @@ export default function EditarTicket() {
 
                 </div>
 
-                {/* Campos */}
                 <div style={s.campos}>
 
-                  {/* Título */}
                   <div style={s.campoContainer}>
 
                     <label htmlFor="titulo" style={s.label}>
@@ -659,7 +662,6 @@ export default function EditarTicket() {
 
                   </div>
 
-                  {/* Departamento */}
                   <div style={s.campoContainer}>
 
                     <label htmlFor="departamento" style={s.label}>
@@ -689,10 +691,8 @@ export default function EditarTicket() {
 
                   </div>
 
-                  {/* Cliente e telefone */}
                   <div style={s.linhaCampos}>
 
-                    {/* Campo de cliente */}
                     <div
                       style={{
                         ...s.campoCliente,
@@ -732,7 +732,6 @@ export default function EditarTicket() {
                         }}
                       />
 
-                      {/* Sugestões de clientes */}
                       {mostrarClientes &&
                         cliente.trim().length > 0 &&
                         !mostrarCadastroCliente && (
@@ -768,7 +767,6 @@ export default function EditarTicket() {
 
                             ))}
 
-                            {/* Nenhum cliente encontrado */}
                             {clientesFiltrados.length === 0 && (
 
                               <>
@@ -807,7 +805,6 @@ export default function EditarTicket() {
 
                         )}
 
-                      {/* Mini tela de cadastro de cliente */}
                       {mostrarCadastroCliente &&
                         cliente.trim().length > 0 &&
                         clientesFiltrados.length === 0 && (
@@ -850,7 +847,6 @@ export default function EditarTicket() {
 
                             </div>
 
-                            {/* Nome */}
                             <div style={{
                               display: "flex",
                               flexDirection: "column",
@@ -885,7 +881,6 @@ export default function EditarTicket() {
 
                             </div>
 
-                            {/* Telefone */}
                             <div style={{
                               display: "flex",
                               flexDirection: "column",
@@ -921,7 +916,6 @@ export default function EditarTicket() {
 
                             </div>
 
-                            {/* Botão cadastrar */}
                             <div style={{
                               display: "flex",
                               justifyContent: "flex-end",
@@ -959,7 +953,6 @@ export default function EditarTicket() {
 
                     </div>
 
-                    {/* Telefone do cliente selecionado */}
                     <div style={s.campoTelefone}>
 
                       <label htmlFor="telefone" style={s.labelMenor}>
@@ -979,7 +972,6 @@ export default function EditarTicket() {
 
                   </div>
 
-                  {/* Prioridade e Status */}
                   <div
                     style={{
                       display: "flex",
@@ -989,7 +981,6 @@ export default function EditarTicket() {
                     }}
                   >
 
-                    {/* Prioridade */}
                     <div
                       style={{
                         flex: 1,
@@ -1043,7 +1034,13 @@ export default function EditarTicket() {
                         style={{
                           ...s.input,
                           width: "100%",
-                          boxSizing: "border-box"
+                          boxSizing: "border-box",
+                          color: corStatus(
+                            statusTickets.find(
+                              (status) => status.idStatusTicket === idStatusTicket
+                            )?.nome || ""
+                          ),
+                          fontWeight: "600"
                         }}
                       >
                         <option value="">Selecione</option>
@@ -1052,8 +1049,11 @@ export default function EditarTicket() {
                           <option
                             key={status.idStatusTicket}
                             value={status.idStatusTicket}
+                            style={{
+                              color: corStatus(status.nome)
+                            }}
                           >
-                            {status.nome}
+                            {nomeStatusExibicao(status.nome)}
                           </option>
                         ))}
                       </select>
@@ -1065,7 +1065,6 @@ export default function EditarTicket() {
 
               </div>
 
-              {/* Descrição */}
               <div style={s.descricaoContainer}>
 
                 <div style={s.descricaoBox}>

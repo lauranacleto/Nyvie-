@@ -18,6 +18,24 @@ import historicoIcon from '../assets/atualização.svg';
 // Endereço da API, sem /api
 const API_ORIGIN = api.defaults.baseURL.replace(/\/api\/?$/, '');
 
+// Normalizar status
+function normalizarStatus(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+// Exibir Pendente como Não atribuído
+function nomeStatusExibicao(nome = '') {
+  if (normalizarStatus(nome) === 'pendente') {
+    return 'Não atribuído';
+  }
+
+  return nome;
+}
+
 // Formatar data
 function formatarData(valor) {
   if (!valor) return 'Não informado';
@@ -84,12 +102,16 @@ export default function Detalhes() {
   });
 
   // Verificar permissão para atribuir
+  const statusAtual = normalizarStatus(
+    ticket?.idStatusTicketNavigation?.nome
+  );
+
   const podeAtribuir =
     cargoLogado &&
     cargoLogado !== 'n1' &&
     cargoLogado !== 'supervisor' &&
     cargoLogado !== 'gerente' &&
-    ticket?.idStatusTicketNavigation?.nome?.toLowerCase() === 'pendente';
+    statusAtual === 'pendente';
 
   // Buscar usuários
   async function buscarUsuarios() {
@@ -103,24 +125,25 @@ export default function Detalhes() {
 
   // Cores dos status
   const corStatus = (nome) => {
-    switch (nome?.toLowerCase()) {
-      case "pendente":
-        return "#AF0025";
+    const status = normalizarStatus(nome);
 
-      case "em adoção":
-      case "em adocao":
-        return "#C46E0C";
-
-      case "em andamento":
-        return "#C9A801";
-
-      case "concluído":
-      case "concluido":
-        return "#026C60";
-
-      default:
-        return "#64748B";
+    if (status === 'pendente' || status === 'nao atribuido') {
+      return '#AF0025';
     }
+
+    if (status === 'em adocao') {
+      return '#C46B02';
+    }
+
+    if (status === 'em andamento') {
+      return '#C9A801';
+    }
+
+    if (status === 'concluido') {
+      return '#026C60';
+    }
+
+    return '#64748B';
   };
 
   // Buscar ticket atualizado
@@ -149,7 +172,7 @@ export default function Detalhes() {
       const response = await api.get('/StatusTicket');
 
       const statusAdocao = response.data.find(
-        status => status.nome?.toLowerCase() === 'em adoção'
+        status => normalizarStatus(status.nome) === 'em adocao'
       );
 
       if (statusAdocao) {
@@ -203,7 +226,6 @@ export default function Detalhes() {
 
       await api.put(`/Ticket/${id}`, formData);
 
-      // Registrar notificação para o usuário que recebeu o ticket
       const notificacaoEnviada = await notificarTicketAtribuido({
         idTicket: ticket.idTicket || id,
         idUsuarioDestino: usuarioSelecionado,
@@ -422,7 +444,7 @@ export default function Detalhes() {
                             display: "inline-block"
                           }}
                         >
-                          {ticket.idStatusTicketNavigation.nome}
+                          {nomeStatusExibicao(ticket.idStatusTicketNavigation.nome)}
                         </span>
                       )}
 
@@ -562,16 +584,15 @@ export default function Detalhes() {
                       )}
 
                       {/* Editar ticket */}
-                      {ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== 'concluído' &&
-                        ticket.idStatusTicketNavigation?.nome?.toLowerCase() !== 'concluido' && (
-                          <button
-                            type="button"
-                            style={detalhesStyles.botaoEditar}
-                            onClick={editarTicket}
-                          >
-                            Editar
-                          </button>
-                        )}
+                      {normalizarStatus(ticket.idStatusTicketNavigation?.nome) !== 'concluido' && (
+                        <button
+                          type="button"
+                          style={detalhesStyles.botaoEditar}
+                          onClick={editarTicket}
+                        >
+                          Editar
+                        </button>
+                      )}
 
                     </div>
 

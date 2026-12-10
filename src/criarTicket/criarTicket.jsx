@@ -85,64 +85,115 @@ export default function CriarTicket() {
     }
   }
 
-  async function cadastrarCliente() {
-    const telefoneNumeros = telefone.replace(/\D/g, "");
+  
 
-    if (!novoCliente.trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Nome obrigatório",
-        text: "Informe o nome do cliente.",
-        confirmButtonColor: "#1D68BE"
-      });
-      return;
-    }
+async function cadastrarCliente() {
+  const nomeCliente = novoCliente.trim();
+  const telefoneNumeros = telefone.replace(/\D/g, "");
 
-    if (telefoneNumeros.length < 10) {
-      Swal.fire({
-        icon: "warning",
-        title: "Telefone inválido",
-        text: "Informe um telefone válido.",
-        confirmButtonColor: "#1D68BE"
-      });
-      return;
-    }
-
-    try {
-      const response = await api.post("/Cliente", {
-        nome: novoCliente.trim(),
-        telefone: telefoneNumeros
-      });
-
-      const clienteCriado = response.data;
-
-      setClientes((anteriores) => [...anteriores, clienteCriado]);
-
-      setCliente(clienteCriado.nome);
-      setClienteSelecionado(clienteCriado);
-
-      setNovoCliente("");
-      setMostrarCadastroCliente(false);
-      setMostrarClientes(false);
-
-      Swal.fire({
-        icon: "success",
-        title: "Cliente cadastrado!",
-        text: "Cliente cadastrado com sucesso!",
-        confirmButtonColor: "#1D68BE"
-      });
-
-    } catch (error) {
-      console.error("Erro ao cadastrar cliente:", error);
-
-      Swal.fire({
-        icon: "error",
-        title: "Erro ao cadastrar cliente",
-        text: "Não foi possível cadastrar o cliente.",
-        confirmButtonColor: "#1D68BE"
-      });
-    }
+  if (!nomeCliente) {
+    Swal.fire({
+      icon: "warning",
+      title: "Nome obrigatório",
+      text: "Informe o nome do cliente.",
+      confirmButtonColor: "#1D68BE"
+    });
+    return;
   }
+
+  if (telefoneNumeros.length < 10) {
+    Swal.fire({
+      icon: "warning",
+      title: "Telefone inválido",
+      text: "Informe um telefone válido.",
+      confirmButtonColor: "#1D68BE"
+    });
+    return;
+  }
+
+  try {
+    // 1. Cadastra o cliente
+    const response = await api.post("/Cliente", {
+      nome: nomeCliente,
+      telefone: telefoneNumeros
+    });
+
+    console.log("Resposta POST Cliente:", response.data);
+
+    // 2. Busca novamente a lista de clientes
+    const respostaClientes = await api.get("/Cliente");
+
+    const listaClientes = Array.isArray(respostaClientes.data)
+      ? respostaClientes.data
+      : respostaClientes.data?.data || [];
+
+    // 3. Procura o cliente cadastrado pelo nome e telefone
+    const clienteEncontrado = listaClientes.find((item) => {
+      const nome = item.nome || item.Nome || "";
+      const telefoneCliente = String(
+        item.telefone || item.Telefone || ""
+      ).replace(/\D/g, "");
+
+      return (
+        nome.trim().toLowerCase() === nomeCliente.toLowerCase() &&
+        telefoneCliente === telefoneNumeros
+      );
+    });
+
+    if (!clienteEncontrado) {
+      throw new Error("Cliente cadastrado, mas não encontrado na lista.");
+    }
+
+    // 4. Recupera o ID verdadeiro
+    const idCliente =
+      clienteEncontrado.idCliente ||
+      clienteEncontrado.IdCliente ||
+      clienteEncontrado.id;
+
+    const idZerado = "00000000-0000-0000-0000-000000000000";
+
+    if (!idCliente || idCliente === idZerado) {
+      throw new Error("O cliente foi encontrado, mas o ID retornado é inválido.");
+    }
+
+    // 5. Monta o objeto com o ID recuperado
+    const clienteCriado = {
+      ...clienteEncontrado,
+      idCliente: idCliente
+    };
+
+    // 6. Atualiza os estados
+    setClientes(listaClientes);
+    setCliente(clienteCriado.nome || clienteCriado.Nome);
+    setClienteSelecionado(clienteCriado);
+
+    setNovoCliente("");
+    setTelefone("");
+    setMostrarCadastroCliente(false);
+    setMostrarClientes(false);
+
+    Swal.fire({
+      icon: "success",
+      title: "Cliente cadastrado!",
+      text: "Cliente cadastrado e ID recuperado com sucesso!",
+      confirmButtonColor: "#1D68BE"
+    });
+
+    console.log("Cliente selecionado:", clienteCriado);
+
+  } catch (error) {
+    console.error("Erro ao cadastrar ou buscar cliente:", error);
+
+    Swal.fire({
+      icon: "error",
+      title: "Erro ao cadastrar cliente",
+      text: error.message || "Não foi possível cadastrar ou localizar o cliente.",
+      confirmButtonColor: "#1D68BE"
+    });
+  }
+}
+
+
 
   useEffect(() => {
     const buscarIdsPadrao = async () => {

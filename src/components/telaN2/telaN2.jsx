@@ -35,16 +35,25 @@ const corPrioridade = (nome = "") => {
     return "#8A94A6";
 };
 
+
 const corStatus = (nome = "") => {
-    const s = nome.toLowerCase();
+    const s = nome.toLowerCase().trim();
 
     if (s.includes("conclu")) return "#026C60";
     if (s.includes("andamento")) return "#C9A801";
     if (s.includes("adoção") || s.includes("adocao")) return "#C46B02";
-    if (s.includes("pendente")) return "#AF0025";
+
+    if (
+        s.includes("pendente") ||
+        s.includes("não atribuído") ||
+        s.includes("nao atribuido")
+    ) {
+        return "#AF0025";
+    }
 
     return "#8A94A6";
 };
+
 
 export default function TelaN2() {
 
@@ -163,10 +172,22 @@ export default function TelaN2() {
 
         if (isNaN(dataTicket.getTime())) return false;
 
+        const agora = new Date();
+
+        if (periodo === "hoje") {
+            const inicioHoje = new Date();
+            inicioHoje.setHours(0, 0, 0, 0);
+
+            const fimHoje = new Date();
+            fimHoje.setHours(23, 59, 59, 999);
+
+            return dataTicket >= inicioHoje && dataTicket <= fimHoje;
+        }
+
         const dataLimite = new Date();
         dataLimite.setDate(dataLimite.getDate() - Number(periodo));
 
-        return dataTicket >= dataLimite && dataTicket <= new Date();
+        return dataTicket >= dataLimite && dataTicket <= agora;
     };
 
     // CALCULAR SLA
@@ -489,7 +510,11 @@ export default function TelaN2() {
 
                                         <div style={TelaN2Styles.filtroTexto}>
                                             <span>Período</span>
-                                            <strong>Últimos {periodo} dias</strong>
+                                            {periodo == "hoje" ? (
+                                                <strong>Dia corrente</strong>
+                                            ) : (
+                                                <strong>Últimos {periodo} dias</strong>
+                                            )}
                                         </div>
 
                                         <select
@@ -497,6 +522,7 @@ export default function TelaN2() {
                                             value={periodo}
                                             onChange={(e) => setPeriodo(e.target.value)}
                                         >
+                                            <option value="hoje">Hoje</option>
                                             <option value="7">Últimos 7 dias</option>
                                             <option value="15">Últimos 15 dias</option>
                                             <option value="30">Últimos 30 dias</option>
@@ -741,8 +767,13 @@ export default function TelaN2() {
                                     <tbody>
                                         {ticketsExibidos.map((ticket, index) => {
                                             const nomePrioridade = obterPrioridade(ticket) || "Não informado";
-                                            const nomeStatus = obterStatus(ticket) || "Não informado";
 
+
+                                            const statusOriginal = obterStatus(ticket);
+
+                                            const nomeStatus = normalizarStatus(statusOriginal) === "pendente"
+                                                ? "Não atribuído"
+                                                : statusOriginal || "Não informado";
                                             const indexReal = dadosTickets.findIndex(
                                                 (t) => t.idTicket === ticket.idTicket
                                             );
